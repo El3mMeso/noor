@@ -44,8 +44,9 @@ nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#06231f;borde
 nav button{flex:1;background:none;border:0;color:var(--mut);padding:10px 0 8px;font-size:22px;font-family:inherit;cursor:pointer}
 nav button small{display:block;font-size:12px}
 nav button.on{color:var(--gold)}
-nav button i{display:block;width:22px;height:22px;margin:0 auto 2px;border-radius:7px;border:2px solid currentColor}
-nav button.on i{background:currentColor}
+nav button i{display:block;width:22px;height:22px;margin:0 auto 2px}
+nav button i svg{display:block;width:22px;height:22px}
+nav button.on i svg{stroke-width:2.2}
 .kaaba b{width:46px;height:46px;background:#111;border:2px solid var(--gold);display:block}
 @font-face{font-family:"AmiriQuran";src:url(fonts/AmiriQuran.ttf)}
 .slist{list-style:none;padding:0;margin:10px 0}

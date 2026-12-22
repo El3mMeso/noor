@@ -59,7 +59,15 @@ function tick() {
   if (!next) return;
   let s = Math.floor((next.at - now) / 1000);
   const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
-  $('#nextName').textContent = NAMES[next.k];
+  // الشروق مش صلاة: البطاقة تقول "الشروق القادم" ووقته، مش "الصلاة القادمة"
+  const label = $('#nextLabel');
+  if (next.k === 'sunrise') {
+    if (label) label.textContent = 'الشروق القادم';
+    $('#nextName').textContent = Prayer.fmt(timesFor(next.at).t.sunrise, S.h12);
+  } else {
+    if (label) label.textContent = 'الصلاة القادمة';
+    $('#nextName').textContent = NAMES[next.k];
+  }
   $('#countdown').textContent = [h, m, sec].map(n => String(n).padStart(2, '0')).join(':');
   document.querySelectorAll('#times li').forEach(li => li.classList.toggle('next', li.dataset.k === next.k));
   if (next.k !== window._lastNext) { window._lastNext = next.k; if (window._lastNext !== undefined && window._init) renderTimes(); }
