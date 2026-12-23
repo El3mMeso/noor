@@ -158,6 +158,9 @@ async function askPerm() {
   n.textContent = r === 'granted' ? 'تم تفعيل التنبيهات. يعمل التنبيه والتطبيق مفتوح أو في الخلفية على المتصفح.' : 'لم يتم السماح بالتنبيهات من إعدادات المتصفح.';
   if (r === 'granted') notify('نور', 'التنبيهات تعمل ✓');
 }
+// في تطبيق أندرويد مفيش صلاحية موقع ولا تحديد تلقائي: نخفي الزر ونوضح إن المدينة بتتختار من القايمة
+const IS_NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+if (IS_NATIVE) { const g = $('#geoBtn'); if (g) g.hidden = true; const n = $('#geoNote'); if (n) n.hidden = false; }
 $('#geoBtn').onclick = () => navigator.geolocation?.getCurrentPosition(pos => { S.geo = { lat: pos.coords.latitude, lon: pos.coords.longitude }; refresh(); }, () => { $('#notifyNote').textContent = 'تعذر تحديد الموقع.'; });
 $('#compassBtn').onclick = async () => {
   try { if (DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission(); } catch {}
