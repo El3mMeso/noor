@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>سياسة الخصوصية | نور</title>
+<meta name="description" content="سياسة الخصوصية في تطبيق نور: إيه اللي بيتخزن على جهازك، إيه اللي بيتبعت لأطراف تانية، وإزاي تمسحه.">
+<link rel="canonical" href="https://el3mmeso.github.io/noor/privacy.html">
+<meta name="theme-color" content="#0b3d36">
+<style>
+body{font-family:system-ui,sans-serif;background:#f4f1ea;color:#10201d;margin:0;line-height:1.9}
+main{max-width:640px;margin:0 auto;padding:1.5rem 1rem 3rem}
+h1{color:#0b3d36}
+h2{font-size:1.1rem;color:#0b3d36;margin-top:1.6rem}
+section{background:#fff;border-radius:12px;padding:1rem;margin:1rem 0}
+code{direction:ltr;unicode-bidi:embed;background:#fff;padding:.1rem .4rem;border-radius:6px;word-break:break-all;font-size:.85rem}
+small{color:#555}
+a{color:#0b3d36}
+ul{padding-inline-start:1.2rem}
+</style>
+</head>
+<body>
+<main>
+<h1>سياسة الخصوصية</h1>
+<p><small>آخر تحديث: 25 ديسمبر 2026 · تنطبق على الموقع <a href="https://el3mmeso.github.io/noor/">el3mmeso.github.io/noor</a> وعلى تطبيق أندرويد/آيفون المبنى من نفس الكود.</small></p>
+
+<section>
+<h2>الخلاصة</h2>
+<ul>
+<li>مفيش حساب ولا تسجيل دخول، ومفيش إعلانات، ومفيش بيع بيانات.</li>
+<li>الموقع والتطبيق مش عندهم سيرفر خاص بينا بيستقبل بياناتك. اللي بيتخزن بيتخزن على جهازك.</li>
+<li>فيه تحليلات زوار من Cloudflare (عدد الزيارات والصفحات)، وبتشتغل كذلك <b>جوه تطبيق أندرويد نفسه</b> لأن صفحات الموقع محزومة داخل التطبيق.</li>
+<li>زر التحميل بيمر على عدّاد تنزيلات (Cloudflare Worker) بيسجّل نوع الجهاز ونظام التشغيل والمتصفح.</li>
+<li>الموقع بيطلب موقعك الجغرافي بس لما تدوس «استخدام موقعي الحالي»، وممكن تمسحه في أي وقت من الإعدادات.</li>
+</ul>
+</section>
+
+<section>
+<h2>اللي بيتخزن على جهازك</h2>
+<p>كله في <code>localStorage</code> جوه المتصفح أو التطبيق، وما بيتبعتش لأي حد:</p>
+<ul>
+<li>إعداداتك: المدينة، طريقة الحساب، نظام الساعة، المؤذن المختار، تشغيل التنبيهات.</li>
+<li>الموقع الجغرافي لو اخترت استخدامه: <b>مقرَّب لخانتين عشريتين</b> (حوالي كيلومتر) مع وقت الحفظ، وبيتجاهل تلقائيًا بعد <b>30 يوم</b>، وفيه زر «مسح الموقع المحفوظ» في الإعدادات.</li>
+<li>تقدّم الأذكار اليومي، وعدد المسبحة، وآخر التنبيهات اللي اتطلقت.</li>
+</ul>
+<p>مسح بيانات المتصفح أو التطبيق بيمسح كل دا.</p>
+</section>
+
+<section>
+<h2>التحليلات</h2>
+<p>بنستخدم <b>Cloudflare Web Analytics</b> على صفحات الموقع. الخدمة دي بتجمع إحصاءات مجمّعة (عدد الزيارات، الصفحات، نوع المتصفح والبلد) من غير كوكيز إعلانية ومن غير تتبّع عبر المواقع، والكود بتاعها من <code>static.cloudflareinsights.com</code>.</p>
+<p><b>مهم:</b> نفس كود التحليلات موجود جوه تطبيق أندرويد كذلك، لأن ملفات الموقع بتتحزم داخل التطبيق، فبيتبعت طلب لـ Cloudflare وقت استخدام التطبيق زي الموقع بالظبط.</p>
+<p>لو مش عايز دا، امنع النطاق <code>cloudflareinsights.com</code> من إعدادات الشبكة عندك.</p>
+</section>
+
+<section>
+<h2>عدّاد التنزيلات</h2>
+<p>زر التحميل في صفحة التحميل بيمر على عنوان <code>noor-download.m7mdhassan789.workers.dev/apk</code> قبل ما يوصلك الملف. الطلب دا بيسجّل: نوع الجهاز، نظام التشغيل، والمتصفح — وبيزيد عدّاد التنزيلات. مش بيسجّل اسمك ولا رقمك. الملف نفسه بيتحمّل من GitHub Releases.</p>
+</section>
+
+<section>
+<h2>أطراف تانية</h2>
+<ul>
+<li><b>everyayah.com</b>: التلاوة بتتبث من عندهم، فسيرفراتهم بتشوف عنوان IP بتاعك وقت التشغيل زي أي موقع بتفتحه.</li>
+<li><b>GitHub Pages</b> و<b>Cloudflare</b>: استضافة الموقع، وبياناتهم القياسية بتتسجل عندهم.</li>
+<li><b>GitHub Releases</b>: مكان ملف التطبيق.</li>
+<li>روابط إنستجرام وجيت هاب: لو دوست عليها بتخرج لموقع تاني وله سياسته.</li>
+</ul>
+<p>مفيش أي بيانات بتتبعت لجهة إعلانية أو بيتم بيعها أو مشاركتها لأي غرض تجاري.</p>
+</section>
+
+<section>
+<h2>الصلاحيات في تطبيق أندرويد</h2>
+<ul>
+<li><b>الإنترنت</b>: لتحميل السور أول مرة، والتلاوة، وفحص وجود نسخة جديدة.</li>
+<li><b>الموقع (اختياري)</b>: بس لما تدوس زر الموقع، لتحديد مواقيت الصلاة والقبلة لمكانك.</li>
+<li><b>التنبيهات والمنبه الدقيق</b>: لتنبيه وقت الصلاة وأذكار الصباح والمساء.</li>
+</ul>
+<p>كل الصلاحيات اختيارية، والتطبيق بيفضل شغال بدونها (ما عدا الإنترنت لأول تحميل لسورة جديدة).</p>
+</section>
+
+<section>
+<h2>الأطفال</h2>
+<p>التطبيق مناسب لكل الأعمار، ومش بيجمع أي بيانات شخصية عن المستخدم.</p>
+</section>
+
+<section>
+<h2>التغييرات</h2>
+<p>أي تغيير في السياسة دي بيظهر في هذه الصفحة مع تاريخ التحديث، وفي <a href="changelog.html">قائمة التغييرات</a>.</p>
+</section>
+
+<section>
+<h2>تواصل</h2>
+<p>لأي سؤال عن الخصوصية: <a href="https://www.instagram.com/el3mm_mesoo/">Instagram @el3mm_mesoo</a> أو <a href="https://github.com/El3mMeso/noor/issues">Issues على GitHub</a>.</p>
+</section>
+
+<p><small><a href="./">رجوع للتطبيق</a> · <a href="download.html">تحميل</a> · <a href="changelog.html">ما الجديد</a></small></p>
+</main>
+</body>
+</html>
