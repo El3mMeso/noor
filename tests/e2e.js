@@ -1,7 +1,7 @@
 const http=require('http'),fs=require('fs'),path=require('path'),{spawn}=require('child_process');
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml'};
 const srv=http.createServer((q,r)=>{let f=path.join(__dirname,'..','web',q.url.split('?')[0]==='/'?'index.html':q.url.split('?')[0]);fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);r.end();}else{r.writeHead(200,{'content-type':(types[path.extname(f)]||'text/plain')+'; charset=utf-8'});r.end(d);}})}).listen(8765);
-const chrome=spawn('google-chrome',['--headless=new','--no-sandbox','--disable-gpu','--remote-debugging-port=9333','--user-data-dir=/tmp/cprof','--lang=ar','about:blank'],{stdio:'ignore'});
+const chrome=spawn('google-chrome',['--headless=new','--no-sandbox','--disable-gpu','--remote-debugging-port=9333','--user-data-dir='+require('os').tmpdir()+'/cprof-9333-'+process.pid,'--lang=ar','about:blank'],{stdio:'ignore'});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let results=[];const check=(n,c)=>{results.push([c?'PASS':'FAIL',n]);console.log(c?'✓':'✗',n)};
 (async()=>{
@@ -16,7 +16,7 @@ let results=[];const check=(n,c)=>{results.push([c?'PASS':'FAIL',n]);console.log
  await send('Emulation.setTimezoneOverride',{timezoneId:'Africa/Cairo'});
  await send('Emulation.setGeolocationOverride',{latitude:30.0444,longitude:31.2357,accuracy:50});
  await send('Browser.grantPermissions',{permissions:['notifications','geolocation']}).catch(()=>{});
- await send('Page.navigate',{url:'http://localhost:8765/index.html'});await sleep(1500);
+ await send('Page.navigate',{url:'http://localhost:8765/index.html'});await sleep(1200);await ev("localStorage.clear()");await send('Page.reload');await sleep(1500);
  check('الصفحة تحمل بدون أخطاء JS',errs.length===0);
  check('عرض 6 أوقات صلاة',await ev("document.querySelectorAll('#times li').length")===6);
  const t=await ev("[...document.querySelectorAll('#times .tm')].map(e=>e.textContent).join(' | ')");console.log('  ',t);
