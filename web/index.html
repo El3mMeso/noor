@@ -3,7 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>نور | مواقيت الصلاة والأذكار</title>
+<title>نور | مواقيت الصلاة والأذكار والقرآن</title>
+<meta name="description" content="نور: مواقيت الصلاة بدقة حسب مدينتك، أذكار الصباح والمساء مع عزو كل ذكر، المصحف كاملًا مع التفسير والتلاوة، المسبحة والقبلة. تطبيق مجاني يعمل بدون إنترنت، صدقة جارية على جميع موتى المسلمين.">
+<link rel="canonical" href="https://el3mmeso.github.io/noor/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="نور">
+<meta property="og:title" content="نور | مواقيت الصلاة والأذكار والقرآن">
+<meta property="og:description" content="مواقيت الصلاة، الأذكار مع عزوها، المصحف مع التفسير والتلاوة، المسبحة والقبلة. مجاني وبدون إعلانات، صدقة جارية.">
+<meta property="og:url" content="https://el3mmeso.github.io/noor/">
+<meta property="og:image" content="https://el3mmeso.github.io/noor/icon-512.png">
+<meta property="og:locale" content="ar_EG">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="نور | مواقيت الصلاة والأذكار والقرآن">
+<meta name="twitter:description" content="مواقيت الصلاة، الأذكار مع عزوها، المصحف مع التفسير والتلاوة، المسبحة والقبلة. مجاني وبدون إعلانات.">
+<meta name="twitter:image" content="https://el3mmeso.github.io/noor/icon-512.png">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' https://everyayah.com; connect-src 'self' https://cloudflareinsights.com https://everyayah.com https://el3mmeso.github.io; base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors 'none'">
 <meta name="theme-color" content="#0b3d36">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg">
@@ -15,6 +29,11 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div id="updateBar" class="update" hidden>
+  <span id="updateTxt"></span>
+  <a id="updateBtn" class="update-btn" href="download.html">تحميل</a>
+  <button id="updateClose" class="update-x" aria-label="إغلاق">×</button>
+</div>
 <header>
   <div class="brand">نور</div>
   <div id="dates"><span id="hijri"></span><span id="greg"></span></div>
@@ -29,9 +48,11 @@
     </div>
     <ul id="times" class="times"></ul>
     <p class="note" id="methodNote"></p>
+    <p class="note" id="highLatNote" hidden>خطوط العرض العالية: الفجر والعشاء محسوبين بقاعدة سُبع الليل لأن زاوية الشمس المطلوبة مش بتتحقق في هذا التاريخ.</p>
   </section>
 
   <section id="adhkar" class="tab">
+    <p class="note">مختارات من الأذكار الثابتة، مش المجموعة الكاملة. العدد والعزو مذكورين مع كل ذكر، والذكر الموسوم «فيه خلاف في ثبوته» ضعّفه أهل العلم.</p>
     <div id="adhkarCats" class="cats"></div>
     <div id="adhkarList"></div>
   </section>
@@ -50,6 +71,8 @@
       <div id="qAyahs" class="mushaf"></div>
       <p class="note" id="tafsirSrc"></p>
     </div>
+    <p id="qMsg" class="qmsg" hidden></p>
+    <p id="qAudioMsg" class="qmsg" hidden></p>
   </section>
 
   <section id="tasbeeh" class="tab">
@@ -66,7 +89,12 @@
 
   <section id="qibla" class="tab">
     <div class="qibla">
-      <div class="dial" id="dial"><div class="needle" id="needle"></div><div class="kaaba"><b></b></div></div>
+      <div class="dial" id="dial">
+        <div class="needle" id="needle"></div>
+        <div class="kaaba" aria-hidden="true">
+          <svg viewBox="0 0 48 48" role="img"><rect x="9" y="9" width="30" height="30" rx="3" fill="#101010" stroke="#e3c26b" stroke-width="2"/><rect x="9" y="17" width="30" height="5" fill="#e3c26b"/><rect x="21" y="26" width="6" height="9" fill="#e3c26b"/></svg>
+        </div>
+      </div>
       <div id="qiblaDeg" class="big"></div>
       <p class="note">الزاوية من الشمال الحقيقي باتجاه الكعبة. على الجوال اضغط «تشغيل البوصلة» لتدور الإبرة مع اتجاه الهاتف.</p>
       <button id="compassBtn">تشغيل البوصلة</button>
@@ -78,6 +106,7 @@
       <select id="citySel"></select>
     </label>
     <button id="geoBtn" class="ghost">استخدام موقعي الحالي</button>
+    <button id="geoClear" class="ghost" hidden>مسح الموقع المحفوظ</button>
     <label>طريقة الحساب
       <select id="methodSel"></select>
     </label>
@@ -96,16 +125,22 @@
     <label class="check"><input type="checkbox" id="adhkarChk"> تذكير بأذكار الصباح والمساء</label>
     <p class="note" id="notifyNote"></p>
     <div class="about" id="about"></div>
-    <p class="note">المصادر: حساب الأوقات فلكيًا بزوايا الهيئة المصرية العامة للمساحة (المعتمدة لدى دار الإفتاء المصرية: الفجر 19.5° والعشاء 17.5°). الأذكار من حصن المسلم والصحيحين والسنن مع عزو كل ذكر لمصدره. يُنصح بمراجعة الإعلان الرسمي لمسجدك أو دار الإفتاء عند الاختلاف.</p>
+    <p class="note">المصادر: حساب الأوقات فلكيًا، والزوايا بتتبع طريقة الحساب المعتمدة في كل مدينة (مصر: الهيئة المصرية العامة للمساحة، فجر 19.5° وعشاء 17.5°). الأذكار من حصن المسلم والصحيحين والسنن مع عزو كل ذكر لمصدره. يُنصح بمراجعة الإعلان الرسمي لمسجدك أو دار الإفتاء عند الاختلاف.</p>
+    <p class="note"><a href="privacy.html">سياسة الخصوصية</a> · <a href="changelog.html">ما الجديد</a> · <a href="download.html">تحميل التطبيق</a></p>
   </section>
 </main>
+<footer>
+  <div><b>نور</b> <span id="verLine"></span></div>
+  <div><a href="download.html">تحميل التطبيق</a> · <a href="changelog.html">ما الجديد</a> · <a href="privacy.html">الخصوصية</a></div>
+  <div>تواصل: <a href="https://www.instagram.com/el3mm_mesoo/" rel="noopener">Instagram @el3mm_mesoo</a> · <a href="https://github.com/El3mMeso/noor" rel="noopener">GitHub</a></div>
+</footer>
 <nav>
-  <button data-tab="home" class="on"><i></i><small>الصلاة</small></button>
-  <button data-tab="adhkar"><i></i><small>الأذكار</small></button>
-  <button data-tab="quran"><i></i><small>القرآن</small></button>
-  <button data-tab="tasbeeh"><i></i><small>المسبحة</small></button>
-  <button data-tab="qibla"><i></i><small>القبلة</small></button>
-  <button data-tab="settings"><i></i><small>الإعدادات</small></button>
+  <button data-tab="home" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-8a8 8 0 0 1 16 0v8"/><path d="M2 20h20"/><path d="M10 20v-4a2 2 0 0 1 4 0v4"/></svg><small>الصلاة</small></button>
+  <button data-tab="adhkar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="5" cy="12" r="2"/></svg><small>الأذكار</small></button>
+  <button data-tab="quran"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C10 4 7 4 4 4v14c3 0 6 0 8 2 2-2 5-2 8-2V4c-3 0-6 0-8 2z"/><path d="M12 6v14"/></svg><small>القرآن</small></button>
+  <button data-tab="tasbeeh"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="4" r="1.6"/></svg><small>المسبحة</small></button>
+  <button data-tab="qibla"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2.2 5-5 2.2 2.2-5z"/></svg><small>القبلة</small></button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/></svg><small>الإعدادات</small></button>
 </nav>
 <script src="prayer.js"></script>
 <script src="adhkar.js"></script>

@@ -20,6 +20,12 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>نور بيستخدم موقعك لتحديد مواقيت الصلاة واتجاه القبلة لمكانك، وبيتخزن مقرَّبًا على جهازك فقط.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>نور بيستخدم موقعك لتحديد مواقيت الصلاة واتجاه القبلة لمكانك، وبيتخزن مقرَّبًا على جهازك فقط.</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>

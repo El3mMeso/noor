@@ -1,11 +1,13 @@
-// حساب مواقيت الصلاة فلكيًا. الافتراضي: الهيئة المصرية العامة للمساحة (فجر 19.5° / عشاء 17.5°)
+// حساب مواقيت الصلاة فلكيًا. طريقة الحساب تتبع المدينة (مصر: الهيئة المصرية العامة للمساحة).
+// عند خطوط العرض العالية (لندن صيفًا) تُطبَّق قاعدة «سُبع الليل» بدل الزوايا لما تتعذر.
 (function (root) {
   const R = Math.PI / 180;
   const METHODS = {
-    egypt: { name: 'الهيئة المصرية العامة للمساحة', fajr: 19.5, isha: 17.5 },
+    egypt: { name: 'الهيئة المصرية العامة للمساحة (مصر)', fajr: 19.5, isha: 17.5 },
     mwl: { name: 'رابطة العالم الإسلامي', fajr: 18, isha: 17 },
-    makkah: { name: 'أم القرى (مكة)', fajr: 18.5, ishaMin: 90 },
+    makkah: { name: 'أم القرى (مكة المكرمة)', fajr: 18.5, ishaMin: 90 },
     karachi: { name: 'جامعة العلوم الإسلامية بكراتشي', fajr: 18, isha: 18 },
+    dubai: { name: 'الإمارات (دبي)', fajr: 18.2, isha: 18.2 },
   };
   function julian(y, m, d) {
     if (m <= 2) { y -= 1; m += 12; }
@@ -25,10 +27,11 @@
     return { dec, eqt };
   }
   const fix = h => ((h % 24) + 24) % 24;
+  const bad = h => typeof h !== 'number' || !isFinite(h) || isNaN(h);
   // يعيد أوقات الصلاة بالساعات العشرية (بتوقيت المنطقة tz)
   function compute(date, lat, lon, tz, opts) {
     opts = opts || {};
-    const M = METHODS[opts.method || 'egypt'];
+    const M = METHODS[opts.method || 'egypt'] || METHODS.egypt;
     const asrF = opts.hanafi ? 2 : 1;
     const jd = julian(date.getFullYear(), date.getMonth() + 1, date.getDate()) - lon / (15 * 24);
     const noonSun = sunPos(jd + 0.5);
@@ -44,14 +47,28 @@
       const s = sunPos(jd + 0.65);
       const alt = Math.atan(1 / (asrF + Math.tan(Math.abs(lat - s.dec) * R))) / R;
       const c = (Math.sin(alt * R) - Math.sin(lat * R) * Math.sin(s.dec * R)) / (Math.cos(lat * R) * Math.cos(s.dec * R));
+      if (c > 1 || c < -1) return NaN;
       return transit + Math.acos(Math.max(-1, Math.min(1, c))) / R / 15;
     };
     const sunrise = at(0.833, true, 6), sunset = at(0.833, false, 18);
+    let fajr = at(M.fajr, true, 5);
+    let isha = M.ishaMin ? sunset + M.ishaMin / 60 : at(M.isha, false, 19);
+
+    // قاعدة خطوط العرض العالية: لو الزاوية لم تتحقق (فجر/عشاء NaN) نقسّم الليل.
+    // الافتراضي سُبع الليل (تُستعمل عند الحنابلة وبعض الهيئات)، والبديل نصف الليل.
+    let highLat = false;
+    if (!bad(sunrise) && !bad(sunset)) {
+      const night = fix(sunrise - sunset + 24); // طول الليل بالساعات
+      const rule = opts.highLat || 'seventh';
+      const portion = rule === 'middle' ? night / 2 : rule === 'angle' ? night / 60 * M.fajr : night / 7;
+      if (bad(fajr)) { fajr = sunrise - portion; highLat = true; }
+      if (bad(isha)) { isha = sunset + portion; highLat = true; }
+    }
     const r = {
-      fajr: at(M.fajr, true, 5), sunrise, dhuhr: transit + 1 / 60, asr: asrAt(), maghrib: sunset,
-      isha: M.ishaMin ? sunset + M.ishaMin / 60 : at(M.isha, false, 19),
+      fajr, sunrise, dhuhr: transit, asr: asrAt(), maghrib: sunset, isha,
     };
-    for (const k in r) r[k] = fix(r[k] + (opts.adjust && opts.adjust[k] ? opts.adjust[k] / 60 : 0));
+    for (const k in r) r[k] = bad(r[k]) ? NaN : fix(r[k] + (opts.adjust && opts.adjust[k] ? opts.adjust[k] / 60 : 0));
+    r.highLat = highLat;
     return r;
   }
   function qibla(lat, lon) {
@@ -59,7 +76,7 @@
     return (Math.atan2(Math.sin(dl), Math.cos(p) * Math.tan(kl) - Math.sin(p) * Math.cos(dl)) / R + 360) % 360;
   }
   function fmt(h, h12) {
-    if (isNaN(h)) return '--:--';
+    if (bad(h)) return '--:--';
     let m = Math.round(h * 60), hh = Math.floor(m / 60) % 24, mm = m % 60;
     if (h12) { const s = hh >= 12 ? 'م' : 'ص'; hh = hh % 12 || 12; return hh + ':' + String(mm).padStart(2, '0') + ' ' + s; }
     return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
