@@ -149,7 +149,6 @@ function initSettings() {
   $('#methodSel').innerHTML = Object.entries(Prayer.METHODS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
   $('#methodSel').value = S.method; $('#asrSel').value = S.hanafi ? 1 : 0; $('#hourSel').value = S.h12 ? 1 : 0;
   $('#notifyChk').checked = S.notify; $('#soundChk').checked = S.sound; $('#adhkarChk').checked = S.adhkarRem;
-  $('#verLine').textContent = 'الإصدار ' + APP_VERSION;
 }
 var refresh = function () { save(); initSettings(); renderTimes(); renderQibla(); };
 // ---- روابط الأقسام (hash) وزر الرجوع
@@ -240,6 +239,7 @@ async function checkUpdate() {
       const r = await fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
       if (!r.ok) continue;
       const v = await r.json();
+      if (v.version) $('#verLine').textContent = 'الإصدار ' + v.version;
       if (Number(v.versionCode) > APP_VERSION_CODE) {
         $('#updateTxt').textContent = 'فيه نسخة جديدة ' + v.version + ' من نور';
         $('#updateBtn').href = v.downloadPage || 'https://el3mmeso.github.io/noor/download.html';
