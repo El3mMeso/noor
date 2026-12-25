@@ -1,0 +1,13 @@
+{
+  "version": "1.0.1",
+  "versionCode": 2,
+  "publishedAt": "2026-12-05",
+  "assetUrl": "https://github.com/El3mMeso/noor/releases/download/v1.0.0/Noor-v1.0.0.apk",
+  "downloadPage": "https://el3mmeso.github.io/noor/download.html",
+  "sizeBytes": 19886831,
+  "sha256": "393b700cbb1db829ee8346e1d72a410922334689dca71f38014b28622fc3e4e4",
+  "minAndroid": "6.0 (API 23)",
+  "signingCertSha256": "77:0B:31:43:04:4F:03:43:16:D5:40:4C:11:70:7A:9A:3C:98:39:37:E8:B6:70:A4:3A:08:81:48:34:FF:C1:68",
+  "changelog": "changelog.html",
+  "notes": "الإصدار المنشور حاليًا. يُحدَّث هذا الملف مع كل إصدار جديد قبل النشر (انظر RELEASE.md)."
+}

@@ -7,3 +7,6 @@ native/android/local.properties
 *.keystore
 build/
 .gradle/
+keystore.properties
+native/android/keystore.properties
+native/ios/App/App/*.mobileprovision

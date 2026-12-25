@@ -8,10 +8,10 @@
 | Tafsir al-Jalalayn | al-Mahalli & al-Suyuti (public domain text), via alquran.cloud | Public domain work; digital edition per alquran.cloud |
 | Al-Tafsir al-Waseet | Muhammad Sayyid Tantawi, via alquran.cloud; matched with Quran.com resource 93 | Check publisher rights before commercial use |
 | Recitation audio | Streamed live from https://everyayah.com (not bundled) | Reciters' recordings belong to their owners; everyayah provides them for listening. Do not redistribute or bundle without permission |
-| Adhan 1 | Wikimedia Commons "File:Beautiful adhan.ogg" | CC0 |
-| Adhan 2 | Wikimedia Commons "File:Azan.ogg" (user Andrewler) | CC BY-SA 4.0, attribution required, share-alike applies to the audio |
-| Adhan 3 | Wikimedia Commons "File:The Adhan - Muslim Call to Prayer - Aaqib Azeez.mp3" | CC BY-SA 4.0 |
-| Adhan 4 | Wikimedia Commons "File:Islamic call to worship.oga" | CC BY-SA 4.0 |
+| Adhan 1 (also bundled in the APK at `native/android/app/src/main/res/raw/adhan1.mp3` for notification sound) | Wikimedia Commons "File:Beautiful adhan.ogg" | CC0 |
+| Adhan 2 (also bundled at `res/raw/adhan2.mp3`) | Wikimedia Commons "File:Azan.ogg" (user Andrewler) | CC BY-SA 4.0, attribution required, share-alike applies to the audio |
+| Adhan 3 (also bundled at `res/raw/adhan3.mp3`) | Wikimedia Commons "File:The Adhan - Muslim Call to Prayer - Aaqib Azeez.mp3" | CC BY-SA 4.0 |
+| Adhan 4 (also bundled at `res/raw/adhan4.mp3`) | Wikimedia Commons "File:Islamic call to worship.oga" | CC BY-SA 4.0 |
 | Font Amiri Quran | https://github.com/google/fonts/tree/main/ofl/amiriquran | SIL OFL 1.1 |
 | Adhkar wording check | https://github.com/rn0x/Adhkar-json (Hisn al-Muslim data) used only as a comparison reference | n/a |
 
