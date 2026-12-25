@@ -1,6 +1,6 @@
 # نور | Noor
 
-**حقوق النشر © 2026 el3mm_mesoo. مرخّص بموجب GPL-3.0.** · Copyright (c) 2026 el3mm_mesoo. **Licensed under GPL-3.0** (see `LICENSE` and `NOTICE.md`).
+**حقوق النشر © 2026 el3mm_mesoo. مرخّص بموجب GPL-3.0-only.** · Copyright (c) 2026 el3mm_mesoo. **Licensed under GPL-3.0-only** (see `LICENSE` and `NOTICE.md`).
 
 Instagram: [@el3mm_mesoo](https://www.instagram.com/el3mm_mesoo/)
 
@@ -25,6 +25,10 @@ Instagram: [@el3mm_mesoo](https://www.instagram.com/el3mm_mesoo/)
 <img src="screenshots/6-settings.png" width="22%" alt="الإعدادات | Settings">
 <img src="screenshots/9-about.png" width="22%" alt="عن التطبيق | About">
 </p>
+
+## الإصدارات | Releases
+
+إجراء الإصدار خطوة بخطوة: `RELEASE.md`. التغييرات: `CHANGELOG.md`. ملف الإصدار اللي التطبيق بيقرأه: `web/version.json`. سياسة الخصوصية: `web/privacy.html`.
 
 ## صدقة جارية | Sadaqah Jariyah
 
