@@ -191,6 +191,30 @@ window.Capacitor = {
   check('الحذف شال الملفات المحلية والبيانات', ad.meta === false && ad.left === 0);
   check('الزرار رجع «تحميل» تاني', /تحميل/.test(await ev("document.querySelector('#qOffBtn').textContent")));
 
+  // ---- 4ب) خط المصحف العثماني (KFGQPC HAFS)
+  check('خيار خط المصحف موجود في القارئ وعنوانه من القاموس', /خط/.test(await ev("document.querySelector('#mushafLbl').textContent")));
+  check('الافتراضي هو خط التطبيق الحالي (مفيش تغيير لأي حد)', await ev("document.querySelector('#mushafSel').value") === '' && await ev("document.querySelector('#qAyahs').classList.contains('uthmani')") === false);
+  const defFont = await ev("getComputedStyle(document.querySelector('#qAyahs .at')).fontFamily");
+  check('النص الافتراضي بخط التطبيق الحالي: ' + defFont, /AmiriQuran/.test(defFont) && !/UthmanicHafs/.test(defFont));
+  const faceOk = await ev("(async()=>{try{await document.fonts.load('16px UthmanicHafs');}catch(e){} return document.fonts.check('16px UthmanicHafs')})()");
+  check('ملف خط المصحف العثماني موجود وبيتحمّل فعلًا', faceOk === true);
+  await ev("(()=>{const s=document.querySelector('#mushafSel');s.value='uthmani';s.dispatchEvent(new Event('change',{bubbles:true}))})()");
+  await sleep(400);
+  check('اختيار خط المصحف بيطبق على نص الآيات', await ev("document.querySelector('#qAyahs').classList.contains('uthmani')") === true);
+  const um = await ev("(()=>{const el=document.querySelector('#qAyahs .at');const cs=getComputedStyle(el);return JSON.stringify({f:cs.fontFamily,lh:parseFloat(cs.lineHeight),fs:parseFloat(cs.fontSize)})})()");
+  const u = JSON.parse(um);
+  check('النص بقى بخط مجمع الملك فهد: ' + u.f, /UthmanicHafs/.test(u.f));
+  check('المسافة بين السطور واسعة كفاية للحركات (نسبة ' + (u.lh / u.fs).toFixed(2) + ')', u.lh / u.fs >= 2.6);
+  check('ملاحظة الترخيص ظاهرة مع الخط العثماني', await ev("document.querySelector('#mushafNote').hidden") === false && /KFGQPC|الملك فهد/.test(await ev("document.querySelector('#mushafNote').textContent")));
+  await send('Page.reload'); await sleep(1800);
+  await ev("document.querySelector('[data-tab=quran]').click()"); await sleep(600);
+  await ev("document.querySelector('#surahList li[data-n=\"112\"]').click()"); await sleep(1500);
+  check('اختيار الخط محفوظ بعد إعادة التشغيل', await ev("document.querySelector('#qAyahs').classList.contains('uthmani')") === true);
+  await ev("(()=>{const s=document.querySelector('#mushafSel');s.value='';s.dispatchEvent(new Event('change',{bubbles:true}))})()");
+  await sleep(300);
+  check('الرجوع للخط الافتراضي بيرجع النص زي الأول', await ev("document.querySelector('#qAyahs').classList.contains('uthmani')") === false);
+  await ev("document.querySelector('#qBack').click()"); await sleep(400);
+
   // ---- 5) ويدجت الشاشة الرئيسية
   const wp = await ev("window.__widget.length ? window.__widget[window.__widget.length-1].json : ''");
   check('التطبيق بعت جدول المواقيت للويدجت', typeof wp === 'string' && wp.length > 50);

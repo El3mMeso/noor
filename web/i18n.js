@@ -57,6 +57,10 @@
       'audio.offlineNeeded': 'السورة مش محمّلة والنت واقف. حمّلها وقت ما يكون فيه نت.',
       'audio.fail': 'التحميل وقف قبل ما يخلص. جرّب تاني.',
       'audio.offlineTag': 'من الجهاز',
+      'font.label': 'خط المصحف',
+      'font.current': 'خط التطبيق الحالي',
+      'font.uthmani': 'خط المصحف العثماني (مجمع الملك فهد)',
+      'font.note': 'خط المصحف العثماني من مجمع الملك فهد (KFGQPC) — مجاني ومسموح توزيعه غير معدّل، وبيوسّع المسافة بين السطور عشان الحركات ما تتقصّش.',
     },
     en: {
       'settings.theme': 'Theme',
@@ -113,6 +117,10 @@
       'audio.offlineNeeded': "This surah isn't downloaded and there's no connection. Download it when you're online.",
       'audio.fail': 'The download stopped before finishing. Try again.',
       'audio.offlineTag': 'On device',
+      'font.label': 'Mushaf typeface',
+      'font.current': 'The app’s current font',
+      'font.uthmani': 'Uthmani mushaf typeface (King Fahd Complex)',
+      'font.note': 'The Uthmani mushaf typeface from the King Fahd Glorious Quran Printing Complex (KFGQPC) — free to use and distribute unmodified, with wider line spacing so the harakat are not clipped.',
     },
   };
   const DEFAULT = 'ar';
