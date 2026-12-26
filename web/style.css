@@ -136,3 +136,36 @@ html[data-theme="night"] .qmsg,html[data-theme="night"] .notice{background:#1d1a
   html[data-theme="system"] .mushaf .tf{color:#cdd8d3}
   html[data-theme="system"] .qmsg,html[data-theme="system"] .notice{background:#1d1a10;color:#e8dcb8}
 }
+
+/* ---- بحث في كلمات القرآن ---- */
+.qword{margin-top:12px}
+.qword label{display:block;color:var(--gold);font-size:15px;margin:0 0 6px}
+#qwSearch{width:100%;padding:12px;border-radius:12px;border:1px solid var(--gold);background:var(--card);color:var(--txt);font:inherit}
+.qword .note{font-size:12px;line-height:1.7;margin:6px 0 0}
+.qres{margin-top:10px}
+.qres[hidden]{display:none}
+.qres .rhead{color:var(--mut);font-size:13px;margin:6px 0 10px;line-height:1.7}
+.qres ul{list-style:none;padding:0;margin:0}
+.qres li{background:var(--card);border-radius:12px;padding:12px 14px;margin:8px 0;cursor:pointer;border:1px solid transparent}
+.qres li:active{border-color:var(--gold)}
+.qres .rh{display:flex;justify-content:space-between;gap:8px;color:var(--gold);font-size:14px;margin-bottom:6px}
+.qres .rh small{color:var(--mut)}
+.qres .rt{font-family:AmiriQuran,serif;font-size:22px;line-height:2.1;color:var(--txt)}
+.qres mark{background:var(--gold);color:#222;border-radius:4px;padding:0 2px}
+.qres .rbadge{display:inline-block;margin-top:6px;font-size:11.5px;color:#f2a98a;border:1px solid #f2a98a55;border-radius:8px;padding:1px 8px}
+/* ---- شريط «بيتلى الآن» + تحميل التلاوة ---- */
+.qnow{display:flex;align-items:center;gap:8px;background:#1a6156;border:1px solid var(--gold);border-radius:12px;padding:8px 12px;margin:8px 0}
+.qnow[hidden]{display:none}
+.qnow span{flex:1;font-size:14px;color:var(--txt)}
+.qnow button{background:#ffffff14;border:0;border-radius:14px;padding:6px 14px;color:var(--txt);font:inherit;cursor:pointer}
+.qoff{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 12px}
+.qoff .ghost{border-radius:12px;padding:8px 14px;font-size:14px}
+.qoff .ghost[disabled]{opacity:.6;cursor:default}
+.qoff .note{font-size:12px;line-height:1.6;flex:1 1 100%;margin:0}
+.mushaf .ay.playing{outline:2px solid var(--gold);background:#1a6156;box-shadow:0 0 0 3px #e3c26b33}
+html[data-theme="night"] .qres li,html[data-theme="night"] .qnow{background:#0f1514}
+html[data-theme="night"] .mushaf .ay.playing{background:#12211f}
+@media (prefers-color-scheme: dark){
+  html[data-theme="system"] .qres li,html[data-theme="system"] .qnow{background:#0f1514}
+  html[data-theme="system"] .mushaf .ay.playing{background:#12211f}
+}

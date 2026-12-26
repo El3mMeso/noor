@@ -17,7 +17,7 @@
 <meta name="twitter:title" content="نور | مواقيت الصلاة والأذكار والقرآن">
 <meta name="twitter:description" content="مواقيت الصلاة، الأذكار مع عزوها، المصحف مع التفسير والتلاوة، المسبحة والقبلة. مجاني وبدون إعلانات.">
 <meta name="twitter:image" content="https://el3mmeso.github.io/noor/icon-512.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' https://everyayah.com; connect-src 'self' https://cloudflareinsights.com https://everyayah.com https://el3mmeso.github.io; base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' blob: https://everyayah.com; connect-src 'self' https://cloudflareinsights.com https://everyayah.com https://el3mmeso.github.io; base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors 'none'">
 <meta name="theme-color" content="#0b3d36">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg">
@@ -66,6 +66,13 @@
   <section id="quran" class="tab">
     <div id="qList">
       <input id="qSearch" type="search" placeholder="ابحث باسم السورة أو رقمها">
+      <div class="qword">
+        <label id="qwLbl" for="qwSearch"></label>
+        <input id="qwSearch" type="search" autocomplete="off">
+        <p class="note" id="qwHint"></p>
+        <p class="qmsg" id="qwNote" hidden></p>
+        <div id="qwResults" class="qres" hidden></div>
+      </div>
       <div id="qResumeList" class="resume-row" hidden></div>
       <ul id="surahList" class="slist"></ul>
     </div>
@@ -79,6 +86,14 @@
       <div class="qopts">
         <label>القارئ<select id="reciterSel"></select></label>
         <label>التفسير<select id="tafsirSel"></select></label>
+      </div>
+      <div id="qNow" class="qnow" hidden>
+        <span id="qNowTxt"></span>
+        <button class="ghost" id="qStop"></button>
+      </div>
+      <div id="qOff" class="qoff">
+        <button class="ghost" id="qOffBtn"></button>
+        <span class="note" id="qOffInfo"></span>
       </div>
       <div id="qAyahs" class="mushaf"></div>
       <p class="note" id="tafsirSrc"></p>
@@ -151,6 +166,7 @@
       <span id="themeLbl"></span>
       <select id="themeSel"></select>
     </label>
+    <p class="note" id="widgetNote" hidden></p>
     <p class="note" id="notifyNote"></p>
     <p class="note" id="schedInfo" hidden></p>
     <button class="ghost" id="exactBtn" hidden>السماح بالتنبيهات الدقيقة (المنبهات والتذكيرات)</button>

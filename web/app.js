@@ -255,6 +255,9 @@ function initSettings() {
   $('#iqamaMins').hidden = !S.iqama;
   document.querySelectorAll('#iqamaMins input').forEach(inp => { inp.value = iqamaMinutes(inp.dataset.k); });
   $('#shareTimesBtn').textContent = T('share.times');
+  // شرح الويدجت بيظهر في التطبيق الأندرويد بس (الإضافة مش موجودة على الويب ولا iOS)
+  const wn = $('#widgetNote');
+  if (wn) { const has = !!(nativePlugins() && nativePlugins().NoorWidget); wn.hidden = !has; if (has) wn.textContent = T('settings.widget'); }
 }
 var refresh = function () { save(); initSettings(); renderTimes(); renderQibla(); };
 // ---- روابط الأقسام (hash) وزر الرجوع
@@ -508,7 +511,30 @@ document.addEventListener('visibilitychange', () => {
   const P = nativePlugins(); const LN = P && P.LocalNotifications;
   if (LN && (S.notify || S.adhkarRem)) showSchedState(LN);
 });
-const _refresh = refresh; refresh = function () { _refresh(); scheduleNative(); };
+// ---- ويدجت الشاشة الرئيسية (أندرويد): بنبعت جدول المواقيت للتطبيق الأصلي،
+// والويدجت بيقرأه ويحدّث نفسه من غير ما التطبيق يتفتح. مفيش أي إرسال لأي سيرفر.
+const WIDGET_DAYS = 7;
+function widgetPayload() {
+  const now = new Date(), items = [];
+  for (let d = 0; d < WIDGET_DAYS; d++) {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d), { t, tz } = timesFor(day);
+    for (const k of PRAYERS) {
+      const at = toInstant(day, t[k], tz);
+      if (isNaN(at) || at.getTime() <= now.getTime()) continue;
+      items.push({ k, name: NAMES[k], at: at.getTime(), label: Prayer.fmt(t[k], S.h12) });
+    }
+  }
+  items.sort((a, b) => a.at - b.at);
+  return { city: place().name, items, days: WIDGET_DAYS, updatedAt: Date.now() };
+}
+window.noorWidgetPayload = widgetPayload; // للاختبار ولأي استخدام خارجي
+async function updateWidget() {
+  const P = nativePlugins(), W = P && P.NoorWidget;
+  if (!W || !W.setSchedule) return;
+  try { await W.setSchedule({ json: JSON.stringify(widgetPayload()) }); }
+  catch (e) { console.warn('widget', e); }
+}
+const _refresh = refresh; refresh = function () { _refresh(); scheduleNative(); updateWidget(); };
 
 // في التطبيق الأصلي الملفات محلية أصلًا، والـSW بيسيب نسخة قديمة من app.js بعد التحديث
 if (!isNativeApp() && 'serviceWorker' in navigator && location.protocol !== 'file:') {
@@ -519,7 +545,7 @@ if (!isNativeApp() && 'serviceWorker' in navigator && location.protocol !== 'fil
 initSettings(); applyTheme(); renderDates(); renderTimes(); renderAdhkar(); renderTasbeeh(); renderQibla(); routeFromHash();
 window._init = true;
 setInterval(() => { tick(); checkAlerts(); }, 1000);
-scheduleNative(); checkUpdate();
+scheduleNative(); checkUpdate(); updateWidget();
 
 $('#about').innerHTML = `<b>نور</b> · حقوق النشر © 2026 el3mm_mesoo · مرخّص بموجب GPL-3.0-only · <a href="https://www.instagram.com/el3mm_mesoo/" rel="noopener">Instagram @el3mm_mesoo</a><br>
 <b>صدقة جارية</b> على جميع موتى المسلمين. اللهم اغفر لهم وارحمهم واجعل هذا العمل في ميزان حسناتهم. لا تنساهم في دعواتك.<br>
