@@ -26,6 +26,26 @@
 
         </activity>
 
+
+        <!-- ويدجت الشاشة الرئيسية: النظام والليشر بيبعتوا APPWIDGET_UPDATE،
+             والمنبّه الداخلي بيبعت WIDGET_REFRESH عند دخول كل صلاة،
+             وساعة الجهاز أو منطقتها الزمنية لما تتغير لازم الويدجت يترسم تاني. -->
+        <receiver
+            android:name=".NoorWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.el3mmmesoo.noor.WIDGET_REFRESH" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/noor_widget_info" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -47,4 +67,6 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- الويدجت بيرسم نفسه بعد ما الجهاز يعمل إعادة تشغيل -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 </manifest>

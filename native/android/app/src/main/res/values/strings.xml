@@ -4,4 +4,11 @@
     <string name="title_activity_main">نور</string>
     <string name="package_name">com.el3mmmesoo.noor</string>
     <string name="custom_url_scheme">com.el3mmmesoo.noor</string>
+    <string name="widget_label">نور · الصلاة القادمة</string>
+    <string name="widget_desc">الصلاة القادمة ووقتها والوقت الباقي عليها، من غير ما تفتح التطبيق.</string>
+    <string name="widget_next">الصلاة القادمة</string>
+    <string name="widget_open">افتح التطبيق لتحديث المواقيت</string>
+    <string name="widget_left_prefix">فاضل</string>
+    <string name="widget_hour">س</string>
+    <string name="widget_min">د</string>
 </resources>
