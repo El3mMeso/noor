@@ -43,7 +43,7 @@
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <!-- أندرويد 12 و12L (API 31-32): USE_EXACT_ALARM مش موجود قبل 33، فلازم SCHEDULE_EXACT_ALARM
          وإذن المستخدم من شاشة «المنبهات والتذكيرات». أندرويد 13+ بياخد USE_EXACT_ALARM تلقائي. -->
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
