@@ -2,7 +2,7 @@
 // في التطبيق الأصلي (https://localhost) الـSW بيتحوّل لمفتاح إيقاف: بيمسح كل الكاشات،
 // بيلغي تسجيل نفسه، وبيريفرش الصفحة — لأن النسخة القديمة من app.js المحفوظة في الكاش هي
 // اللي كانت بتشتغل أول فتحة بعد التحديث، وده اللي كان بيخلي الإصلاحات متوصلش.
-const VERSION = 'v8';
+const VERSION = 'v9';
 const C = 'noor-' + VERSION;
 const NATIVE_ORIGIN = 'https://localhost';
 const F = ['./', 'index.html', 'style.css', 'app.js', 'prayer.js', 'i18n.js', 'share.js', 'adhkar.js', 'quran.js', 'privacy.html', 'changelog.html',
