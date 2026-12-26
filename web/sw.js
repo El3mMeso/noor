@@ -5,8 +5,8 @@
 const VERSION = 'v8';
 const C = 'noor-' + VERSION;
 const NATIVE_ORIGIN = 'https://localhost';
-const F = ['./', 'index.html', 'style.css', 'app.js', 'prayer.js', 'adhkar.js', 'quran.js', 'privacy.html', 'changelog.html',
-  'fonts/AmiriQuran.ttf', 'data/surahs.json', 'manifest.json', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const F = ['./', 'index.html', 'style.css', 'app.js', 'prayer.js', 'i18n.js', 'share.js', 'adhkar.js', 'quran.js', 'privacy.html', 'changelog.html',
+  'fonts/AmiriQuran.ttf', 'fonts/UthmanicHafs.ttf', 'data/surahs.json', 'manifest.json', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 const isNative = () => self.location.origin === NATIVE_ORIGIN;
 

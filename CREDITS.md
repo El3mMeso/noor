@@ -17,3 +17,11 @@
 | Adhkar wording check | https://github.com/rn0x/Adhkar-json (Hisn al-Muslim data) used only as a comparison reference | n/a |
 
 Adhan files were re-encoded to MP3 128 kbps from the Commons originals (sources are 49 to 134 kbps; re-encoding does not raise quality). File pages on commons.wikimedia.org hold the full author and licence details. The adhan reciters are not named on those pages.
+
+## خط المصحف العثماني (اختياري في القارئ)
+
+- **KFGQPC HAFS Uthmanic Script Regular** (UthmanicHafs.ttf, الإصدار 2.2) — مجمع الملك فهد لطباعة المصحف الشريف (King Fahd Glorious Quran Printing Complex)، المدينة المنورة.
+- الترخيص: اتفاقية المستخدم المدمجة في ملف الخط نفسه. تسمح بالاستخدام والنسخ والتوزيع مجانًا، وتمنع البيع والتعديل أو الاشتقاق. الملف بيتحزم **زي ما هو من غير أي تعديل** جوه تطبيق مجاني بدون مقابل (GPL-3.0-only، بدون إعلانات)، وده المسموح في الترخيص.
+- النص الكامل للترخيص في `web/fonts/KFGQPC-LICENSE.txt` مع بصمة SHA-256 للملف.
+- المصدر: http://fonts.qurancomplex.gov.sa/
+- الاستخدام: عرض نص القرآن في القارئ لما المستخدم يختار الخط ده. الافتراضي يفضل خط التطبيق الحالي.

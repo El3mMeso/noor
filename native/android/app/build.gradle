@@ -22,7 +22,10 @@ android {
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
-            ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+            // الصوت بيتحزم مرة واحدة في res/raw (قناة التنبيه لازم تقرا من raw)، وCapacitor بينسخ
+            // web/audio كمان جوّه الأصول، فبندي الأبلكيشن من النسخة التانية (حوالي ١٠ ميجا).
+            // التطبيق بيقرا الأذان من res/raw عن طريق NoorSystem.adhanUri، والموقع على الويب ما اتغيرش.
+            ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~:!audio'
         }
     }
     signingConfigs {
