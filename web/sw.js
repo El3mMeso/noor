@@ -1,14 +1,31 @@
 // نسخة الكاش: ارفع الرقم مع كل إصدار (انظر RELEASE.md). الكاش القديم يُحذف عند التفعيل.
-const VERSION = 'v7';
+// في التطبيق الأصلي (https://localhost) الـSW بيتحوّل لمفتاح إيقاف: بيمسح كل الكاشات،
+// بيلغي تسجيل نفسه، وبيريفرش الصفحة — لأن النسخة القديمة من app.js المحفوظة في الكاش هي
+// اللي كانت بتشتغل أول فتحة بعد التحديث، وده اللي كان بيخلي الإصلاحات متوصلش.
+const VERSION = 'v8';
 const C = 'noor-' + VERSION;
+const NATIVE_ORIGIN = 'https://localhost';
 const F = ['./', 'index.html', 'style.css', 'app.js', 'prayer.js', 'adhkar.js', 'quran.js', 'privacy.html', 'changelog.html',
   'fonts/AmiriQuran.ttf', 'data/surahs.json', 'manifest.json', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
+const isNative = () => self.location.origin === NATIVE_ORIGIN;
+
 self.addEventListener('install', e => {
+  if (isNative()) { self.skipWaiting(); return; }
   e.waitUntil(caches.open(C).then(c => c.addAll(F.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
+  if (isNative()) {
+    e.waitUntil((async () => {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+      try { await self.registration.unregister(); } catch (_) {}
+      const cs = await self.clients.matchAll({ type: 'window' });
+      for (const c of cs) { try { await c.navigate(c.url); } catch (_) {} }
+    })());
+    return;
+  }
   e.waitUntil((async () => {
     const keys = await caches.keys();
     await Promise.all(keys.filter(k => k !== C).map(k => caches.delete(k)));
@@ -25,6 +42,7 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
+  if (isNative()) return; // التطبيق الأصلي بيقرأ من ملفاته مباشرة
   const u = new URL(e.request.url);
   if (u.origin !== location.origin || e.request.method !== 'GET') return;
   // التنقل بين الصفحات: الشبكة أولًا، والكاش احتياطًا. فالتحديث يظهر مع أول فتحة أونلاين.

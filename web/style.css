@@ -18,6 +18,7 @@ main{max-width:640px;margin:0 auto;padding:14px}
 .times li.past{opacity:.55}
 .times li .tm{font-variant-numeric:tabular-nums;direction:ltr}
 .note{color:var(--mut);font-size:13px;line-height:1.7}
+.note.warn{color:#f2a98a}
 .cats{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px}
 .cats button,.ghost,#compassBtn{background:var(--card);color:var(--txt);border:1px solid #ffffff22;border-radius:20px;padding:8px 16px;font:inherit;white-space:nowrap;cursor:pointer}
 .cats button.on{background:var(--gold);color:#222;font-weight:700}
