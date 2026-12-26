@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ٣٠ دقيقة هي أقل مدة بيقبلها أندرويد للتحديث الدوري، وهي شبكة أمان بس:
+     التحديث الأساسي بيجي من منبّه عند كل صلاة ومن التطبيق لما يحسب المواقيت. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="110dp"
+    android:minHeight="40dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/noor_widget"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen"
+    android:description="@string/widget_desc" />

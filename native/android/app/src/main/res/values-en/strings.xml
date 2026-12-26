@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- النصوص الإنجليزية للويدجت بس؛ باقي نصوص التطبيق عربية زي ما هي. -->
+<resources>
+    <string name="widget_label">Noor · Next prayer</string>
+    <string name="widget_desc">The next prayer and the time left for it, without opening the app.</string>
+    <string name="widget_next">Next prayer</string>
+    <string name="widget_open">Open the app to refresh the times</string>
+    <string name="widget_left_prefix">In</string>
+    <string name="widget_hour">h</string>
+    <string name="widget_min">m</string>
+</resources>

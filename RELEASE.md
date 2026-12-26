@@ -35,6 +35,9 @@ cd android && ./gradlew testDebugUnitTest assembleRelease
 
 ## 4) التحقق قبل النشر
 ```bash
+# الصوت مرة واحدة بس: ٥ ملفات في res/raw، ومفيش نسخة في أصول الويب
+unzip -l app-release.apk | grep -c 'assets/public/audio'   # لازم يطلع 0
+unzip -l app-release.apk | grep -c 'res/raw/adhan'         # لازم يطلع 4
 sha256sum app-release.apk                 # يطابق web/version.json → sha256
 unzip -l app-release.apk | grep -i meta-inf   # فيه NOOR.RSA
 unzip -p app-release.apk META-INF/NOOR.RSA > /tmp/s.rsa

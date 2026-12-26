@@ -2,8 +2,14 @@
 // عند خطوط العرض العالية (لندن صيفًا) تُطبَّق قاعدة «سُبع الليل» بدل الزوايا لما تتعذر.
 (function (root) {
   const R = Math.PI / 180;
+  // adjustSec: تصحيح بالثواني بيطابق مواقيت الهيئة المصرية العامة للمساحة (اللي دار الإفتاء المصرية بتعتمدها).
+  // حسابنا الشمسي بيطلع متأخر حوالي ١٠-٢٠ ثانية عن حساب الهيئة، والفرق ما بيبانش غير لما الوقت الحقيقي
+  // يبقى قريب من نص الدقيقة فيقلب الدقيقة المعروضة. الأرقام دي اتظبطت على ١٦٨ قيمة منشورة
+  // (٢٨ يوم × ٦ أوقات، فبراير ٢٠٢٦) وبقت مطابقة تمامًا، وبتطابق كمان صف ٢٦ ديسمبر ٢٠٢٦ المنشور.
+  // باقي الطرق من غير تصحيح.
   const METHODS = {
-    egypt: { name: 'الهيئة المصرية العامة للمساحة (مصر)', fajr: 19.5, isha: 17.5 },
+    egypt: { name: 'الهيئة المصرية العامة للمساحة (مصر)', fajr: 19.5, isha: 17.5,
+      adjustSec: { fajr: -11, sunrise: -20, dhuhr: -13, asr: -10, maghrib: -12, isha: -10 } },
     mwl: { name: 'رابطة العالم الإسلامي', fajr: 18, isha: 17 },
     makkah: { name: 'أم القرى (مكة المكرمة)', fajr: 18.5, ishaMin: 90 },
     karachi: { name: 'جامعة العلوم الإسلامية بكراتشي', fajr: 18, isha: 18 },
@@ -67,7 +73,12 @@
     const r = {
       fajr, sunrise, dhuhr: transit, asr: asrAt(), maghrib: sunset, isha,
     };
-    for (const k in r) r[k] = bad(r[k]) ? NaN : fix(r[k] + (opts.adjust && opts.adjust[k] ? opts.adjust[k] / 60 : 0));
+    for (const k in r) {
+      if (bad(r[k])) continue;
+      const cal = M.adjustSec && M.adjustSec[k] ? M.adjustSec[k] / 3600 : 0;
+      const man = opts.adjust && opts.adjust[k] ? opts.adjust[k] / 60 : 0;
+      r[k] = fix(r[k] + cal + man);
+    }
     r.highLat = highLat;
     return r;
   }

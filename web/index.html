@@ -17,7 +17,7 @@
 <meta name="twitter:title" content="نور | مواقيت الصلاة والأذكار والقرآن">
 <meta name="twitter:description" content="مواقيت الصلاة، الأذكار مع عزوها، المصحف مع التفسير والتلاوة، المسبحة والقبلة. مجاني وبدون إعلانات.">
 <meta name="twitter:image" content="https://el3mmeso.github.io/noor/icon-512.png">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' https://everyayah.com; connect-src 'self' https://cloudflareinsights.com https://everyayah.com https://el3mmeso.github.io; base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self' blob: https://everyayah.com; connect-src 'self' https://cloudflareinsights.com https://everyayah.com https://el3mmeso.github.io; base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors 'none'">
 <meta name="theme-color" content="#0b3d36">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg">
@@ -46,7 +46,13 @@
       <div class="next-name" id="nextName">--</div>
       <div class="countdown" id="countdown">--:--:--</div>
     </div>
+    <div id="iqamaCard" class="iqama" hidden>
+      <span id="iqamaName"></span>
+      <b id="iqamaLeft">--:--</b>
+      <small id="iqamaLbl"></small>
+    </div>
     <ul id="times" class="times"></ul>
+    <button class="ghost wide" id="shareTimesBtn"></button>
     <p class="note" id="methodNote"></p>
     <p class="note" id="highLatNote" hidden>خطوط العرض العالية: الفجر والعشاء محسوبين بقاعدة سُبع الليل لأن زاوية الشمس المطلوبة مش بتتحقق في هذا التاريخ.</p>
   </section>
@@ -60,13 +66,36 @@
   <section id="quran" class="tab">
     <div id="qList">
       <input id="qSearch" type="search" placeholder="ابحث باسم السورة أو رقمها">
+      <div class="qword">
+        <label id="qwLbl" for="qwSearch"></label>
+        <input id="qwSearch" type="search" autocomplete="off">
+        <p class="note" id="qwHint"></p>
+        <p class="qmsg" id="qwNote" hidden></p>
+        <div id="qwResults" class="qres" hidden></div>
+      </div>
+      <div id="qResumeList" class="resume-row" hidden></div>
       <ul id="surahList" class="slist"></ul>
     </div>
     <div id="qReader" hidden>
       <div class="qbar"><button class="ghost" id="qBack">رجوع</button><b id="qTitle"></b><button class="ghost" id="qPlayAll">تشغيل السورة</button></div>
+      <div id="qResume" class="resume-bar" hidden>
+        <span id="qResumeTxt"></span>
+        <button class="ghost" id="qResumeGo"></button>
+        <button class="ghost" id="qResumeHide"></button>
+      </div>
       <div class="qopts">
         <label>القارئ<select id="reciterSel"></select></label>
         <label>التفسير<select id="tafsirSel"></select></label>
+        <label><span id="mushafLbl"></span><select id="mushafSel"></select></label>
+      </div>
+      <p class="note" id="mushafNote" hidden></p>
+      <div id="qNow" class="qnow" hidden>
+        <span id="qNowTxt"></span>
+        <button class="ghost" id="qStop"></button>
+      </div>
+      <div id="qOff" class="qoff">
+        <button class="ghost" id="qOffBtn"></button>
+        <span class="note" id="qOffInfo"></span>
       </div>
       <div id="qAyahs" class="mushaf"></div>
       <p class="note" id="tafsirSrc"></p>
@@ -125,6 +154,21 @@
     <label class="check"><input type="checkbox" id="adhkarChk"> تذكير بأذكار الصباح والمساء</label>
     <label class="check"><input type="checkbox" id="preAdhanChk"> تنبيه قبل الأذان</label>
     <label>قبل الأذان بـ<select id="preAdhanSel"><option value="10">10 دقايق</option><option value="20">20 دقيقة</option></select></label>
+    <label class="check"><input type="checkbox" id="iqamaChk"><span id="iqamaLbl2"></span></label>
+    <div id="iqamaMins" hidden>
+      <div class="mins">
+        <label>الفجر<input type="number" min="0" max="90" step="1" data-k="fajr" inputmode="numeric"></label>
+        <label>الظهر<input type="number" min="0" max="90" step="1" data-k="dhuhr" inputmode="numeric"></label>
+        <label>العصر<input type="number" min="0" max="90" step="1" data-k="asr" inputmode="numeric"></label>
+        <label>المغرب<input type="number" min="0" max="90" step="1" data-k="maghrib" inputmode="numeric"></label>
+        <label>العشاء<input type="number" min="0" max="90" step="1" data-k="isha" inputmode="numeric"></label>
+      </div>
+    </div>
+    <label id="themeRow">
+      <span id="themeLbl"></span>
+      <select id="themeSel"></select>
+    </label>
+    <p class="note" id="widgetNote" hidden></p>
     <p class="note" id="notifyNote"></p>
     <p class="note" id="schedInfo" hidden></p>
     <button class="ghost" id="testBtn" hidden>جرّب تنبيه بعد دقيقة</button>
@@ -135,6 +179,7 @@
     <p class="note"><a href="privacy.html">سياسة الخصوصية</a> · <a href="changelog.html">ما الجديد</a> · <a href="download.html">تحميل التطبيق</a></p>
   </section>
 </main>
+<div id="toast" class="toast" hidden></div>
 <footer>
   <div><b>نور</b> <span id="verLine"></span></div>
   <div><a href="download.html">تحميل التطبيق</a> · <a href="changelog.html">ما الجديد</a> · <a href="privacy.html">الخصوصية</a></div>
@@ -149,6 +194,8 @@
   <button data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/></svg><small>الإعدادات</small></button>
 </nav>
 <script src="prayer.js"></script>
+<script src="i18n.js"></script>
+<script src="share.js"></script>
 <script src="adhkar.js"></script>
 <script src="quran.js"></script>
 <script src="app.js"></script>
