@@ -140,7 +140,33 @@ function renderQibla() {
 }
 // ---- التنبيهات
 let adhanAudio = null;
-function playAdhan() { if (!S.adhan) return beep(); stopAdhan(); adhanAudio = new Audio(S.adhan); adhanAudio.play().catch(() => beep()); }
+// في التطبيق الأصلي صوت الأذان بيتحزم مرة واحدة بس في res/raw (قناة التنبيه لازم تقرا من raw)،
+// فملفات web/audio بتتشال من الأبلكيشن. بنسأل الإضافة عن مسار الملف في الكاش ونشغّله من هناك.
+const ADHAN_RAW = ['adhan1', 'adhan2', 'adhan3', 'adhan4'];
+const adhanRawName = p => { const m = /(adhan[1-4])\.mp3$/.exec(p || ''); return m ? m[1] : 'noor_tone'; };
+const adhanUriCache = {};
+async function adhanSource(path) {
+  const P = nativePlugins(); const NS = P && P.NoorSystem;
+  if (!NS || !NS.adhanUri) return path; // المتصفح: الملف المجمّع زي ما هو
+  const name = adhanRawName(path);
+  if (adhanUriCache[name]) return adhanUriCache[name];
+  try {
+    const r = await NS.adhanUri({ name });
+    if (r && r.uri) {
+      const url = (window.Capacitor && Capacitor.convertFileSrc) ? Capacitor.convertFileSrc(r.uri) : r.uri;
+      adhanUriCache[name] = url;
+      return url;
+    }
+  } catch (e) { console.warn('adhan uri', e); }
+  return path;
+}
+async function playAdhan() {
+  if (!S.adhan) return beep();
+  stopAdhan();
+  const src = await adhanSource(S.adhan);
+  adhanAudio = new Audio(src);
+  adhanAudio.play().catch(() => beep());
+}
 function stopAdhan() { if (adhanAudio) { adhanAudio.pause(); adhanAudio = null; } }
 function beep() { try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value = 660; g.gain.setValueAtTime(.2, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + 1.5); o.start(); o.stop(c.currentTime + 1.5); } catch {} }
 async function notify(title, body) {
