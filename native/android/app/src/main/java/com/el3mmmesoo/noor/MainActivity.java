@@ -14,6 +14,8 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        // لازم قبل super.onCreate عشان الجسر يلاقي الإضافة وقت التهيئة
+        registerPlugin(NoorSystemPlugin.class);
         super.onCreate(savedInstanceState);
         ensureLocationPermission();
     }

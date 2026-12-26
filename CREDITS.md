@@ -12,6 +12,7 @@
 | Adhan 2 (also bundled at `res/raw/adhan2.mp3`) | Wikimedia Commons "File:Azan.ogg" (user Andrewler) | CC BY-SA 4.0, attribution required, share-alike applies to the audio |
 | Adhan 3 (also bundled at `res/raw/adhan3.mp3`) | Wikimedia Commons "File:The Adhan - Muslim Call to Prayer - Aaqib Azeez.mp3" | CC BY-SA 4.0 |
 | Adhan 4 (also bundled at `res/raw/adhan4.mp3`) | Wikimedia Commons "File:Islamic call to worship.oga" | CC BY-SA 4.0 |
+| Short notification tone (bundled at `res/raw/noor_tone.mp3`) | Generated for Noor with ffmpeg (three sine notes) | Own work, no third-party rights |
 | Font Amiri Quran | https://github.com/google/fonts/tree/main/ofl/amiriquran | SIL OFL 1.1 |
 | Adhkar wording check | https://github.com/rn0x/Adhkar-json (Hisn al-Muslim data) used only as a comparison reference | n/a |
 
