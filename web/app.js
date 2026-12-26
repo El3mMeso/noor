@@ -182,7 +182,7 @@ function checkAlerts() {
     if (x.at <= now && now - x.at < 90e3 && !fired.has(id)) { fired.add(id); store.set('fired', [...fired].slice(-30)); notify('حان الآن وقت صلاة ' + NAMES[x.k], 'حيّ على الصلاة · ' + place().name); }
   }
   // تنبيه قبل الأذان والتطبيق مفتوح (الجدولة النظامية في scheduleNative): صف واحد، مدة واحدة
-  if (S.notify && S.preAdhan) {
+  if (S.preAdhan) {
     const m = Math.max(1, S.preAdhanLead || 10);
     for (const x of schedule(now)) {
       const at = new Date(x.at.getTime() - m * 60e3), id = 'pre' + m + x.k + x.at.toISOString();
@@ -445,7 +445,7 @@ function wantedList(now) {
       if (isNaN(at) || at <= now) continue;
       if (S.notify) list.push({ id: nid(d, slot), kind: 'prayer', name: NAMES[k], title: 'حان الآن وقت صلاة ' + NAMES[k], body: 'حيّ على الصلاة · ' + place().name, channelId: ch.id, sound: ch.sound, schedule: { at, allowWhileIdle: true } });
       // تنبيه قبل الأذان: أهمية أقل، وبيتقفل لوحده مع التنبيه اللي بعده (autoCancel)
-      if (S.notify && S.preAdhan) {
+      if (S.preAdhan) {
         const pre = new Date(at.getTime() - Math.max(1, S.preAdhanLead) * 60000);
         if (pre > now) list.push({ id: nid(d, 5 + slot), kind: 'soon', name: NAMES[k], title: 'قرب وقت صلاة ' + NAMES[k], body: 'فاضل ' + S.preAdhanLead + ' دقيقة · ' + place().name, channelId: SOON_CHANNEL, sound: 'noor_tone', autoCancel: true, schedule: { at: pre, allowWhileIdle: true } });
       }
@@ -509,7 +509,7 @@ async function scheduleNative() {
   const P = nativePlugins(); const LN = P && P.LocalNotifications;
   if (!LN) return; // على المتصفح مفيش جدولة نظام
   try {
-    if (!S.notify && !S.adhkarRem && !S.iqama) {
+    if (!S.notify && !S.adhkarRem && !S.iqama && !S.preAdhan) {
       const pending = (await LN.getPending()).notifications || [];
       const drop = pending.filter(n => n.id !== TEST_ID);
       if (drop.length) await LN.cancel({ notifications: drop.map(n => ({ id: n.id })) });
