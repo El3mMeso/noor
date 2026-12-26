@@ -11,7 +11,13 @@ const TAFSIRS = [
   ['ar.jalalayn', 'تفسير الجلالين'],
   ['ar.waseet', 'التفسير الوسيط (د. محمد سيد طنطاوي، شيخ الأزهر الأسبق)'],
 ];
-const Q = { meta: [], cur: null, ayahs: [], tafsir: null, audio: new Audio(), idx: -1, all: false, queue: [], qi: 0, loadErr: null };
+// خطوط القارئ: الافتراضي هو خط التطبيق الحالي، وخط المصحف العثماني اختياري.
+// خط مجمع الملك فهد (KFGQPC HAFS) مجاني ومسموح توزيعه غير معدّل — الترخيص في fonts/KFGQPC-LICENSE.txt
+const FONTS = [
+  ['', 'font.current'],
+  ['uthmani', 'font.uthmani'],
+];
+const Q = { meta: [], cur: null, ayahs: [], tafsir: null, audio: new Audio(), idx: -1, all: false, queue: [], qi: 0, loadErr: null, font: '' };
 const pad = (n, l = 3) => String(n).padStart(l, '0');
 const qs = k => document.querySelector(k);
 const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
@@ -86,9 +92,14 @@ async function initQuran() {
     return;
   }
   Q.reciter = localStorage.getItem('noor.reciter') || RECITERS[0][0];
+  Q.font = localStorage.getItem('noor.font') || '';
+  if (!FONTS.some(f => f[0] === Q.font)) Q.font = '';
+  applyFont();
   Q.tafKey = localStorage.getItem('noor.tafsir') || 'ar.muyassar';
   qs('#reciterSel').innerHTML = RECITERS.map(r => `<option value="${r[0]}">${r[1]}</option>`).join(''); qs('#reciterSel').value = Q.reciter;
   qs('#tafsirSel').innerHTML = TAFSIRS.map(r => `<option value="${r[0]}">${r[1]}</option>`).join(''); qs('#tafsirSel').value = Q.tafKey;
+  qs('#mushafSel').innerHTML = FONTS.map(f => `<option value="${f[0]}">${QT(f[1])}</option>`).join(''); qs('#mushafSel').value = Q.font;
+  const ml = qs('#mushafLbl'); if (ml) ml.textContent = QT('font.label');
   renderSurahs('');
 }
 const normAr = x => x.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/^سوره\s*/, '');
@@ -125,6 +136,7 @@ async function openSurah(n) {
     <div class="ctl"><button data-play="${i}">▶ استماع</button><button data-tf="${i}">تفسير</button><button data-share="${i}">${QT('share.ayah')}</button></div><div class="tf" hidden></div></div>`).join('');
   qs('#tafsirSrc').textContent = tafsirSource();
   hideMsg('#qAudioMsg');
+  applyFont();
   renderOfflineRow();
   // آخر موضع: لو كان وقف في نفس السورة نعرضله يتابع من الآية اللي وقف عندها
   const bar = qs('#qResume'), pos = readPos();
@@ -211,6 +223,20 @@ document.addEventListener('change', async e => {
 });
 document.addEventListener('input', e => { if (e.target.id === 'qSearch') renderSurahs(e.target.value); });
 initQuran();
+
+// تطبيق خط المصحف على نص الآيات بس (كلاس على #qAyahs)، فمفيش أي تغيير في باقي الواجهة
+function applyFont() {
+  const box = qs('#qAyahs');
+  if (box) box.classList.toggle('uthmani', Q.font === 'uthmani');
+  const mn = qs('#mushafNote');
+  if (mn) { mn.hidden = Q.font !== 'uthmani'; mn.textContent = Q.font === 'uthmani' ? QT('font.note') : ''; }
+}
+document.addEventListener('change', e => {
+  if (e.target.id !== 'mushafSel') return;
+  Q.font = FONTS.some(f => f[0] === e.target.value) ? e.target.value : '';
+  localStorage.setItem('noor.font', Q.font);
+  applyFont();
+});
 
 /* ==================== تلاوة أوفلاين: تحميل صوت السورة على الجهاز ====================
    نفس مصدر الصوت اللي التطبيق بيستخدمه (everyayah.com) — مفيش أي مصدر جديد.

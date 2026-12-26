@@ -2,7 +2,7 @@
 const VERSION = 'v8';
 const C = 'noor-' + VERSION;
 const F = ['./', 'index.html', 'style.css', 'app.js', 'prayer.js', 'i18n.js', 'share.js', 'adhkar.js', 'quran.js', 'privacy.html', 'changelog.html',
-  'fonts/AmiriQuran.ttf', 'data/surahs.json', 'manifest.json', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+  'fonts/AmiriQuran.ttf', 'fonts/UthmanicHafs.ttf', 'data/surahs.json', 'manifest.json', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(F.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));

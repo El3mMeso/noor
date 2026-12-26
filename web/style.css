@@ -49,6 +49,7 @@ nav button i{display:block;width:22px;height:22px;margin:0 auto 2px;border-radiu
 nav button.on i{background:currentColor}
 .kaaba b{width:46px;height:46px;background:#111;border:2px solid var(--gold);display:block}
 @font-face{font-family:"AmiriQuran";src:url(fonts/AmiriQuran.ttf)}
+@font-face{font-family:"UthmanicHafs";src:url(fonts/UthmanicHafs.ttf);font-display:swap}
 .slist{list-style:none;padding:0;margin:10px 0}
 .slist li{display:flex;justify-content:space-between;align-items:center;background:var(--card);padding:12px 16px;border-radius:12px;margin:6px 0;cursor:pointer}
 .slist .num{background:var(--gold);color:#222;border-radius:50%;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;margin-left:12px}
@@ -169,3 +170,8 @@ html[data-theme="night"] .mushaf .ay.playing{background:#12211f}
   html[data-theme="system"] .qres li,html[data-theme="system"] .qnow{background:#0f1514}
   html[data-theme="system"] .mushaf .ay.playing{background:#12211f}
 }
+
+/* ---- خط المصحف العثماني (KFGQPC HAFS): اختياري، والافتراضي هو خط التطبيق الحالي ---- */
+.mushaf.uthmani .at{font-family:"UthmanicHafs",AmiriQuran,serif;font-size:29px;line-height:2.9;padding:6px 0}
+.mushaf.uthmani .bism{font-family:"UthmanicHafs",AmiriQuran,serif;font-size:28px;line-height:2.6}
+#mushafNote{font-size:12px;line-height:1.7}
