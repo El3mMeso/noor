@@ -90,3 +90,49 @@ footer a,a{color:var(--gold)}
 
 /* الشريط مخفي فعليًا لما يكون hidden (display:flex بتتغلب على [hidden]) */
 .update[hidden]{display:none}
+
+/* ---- عدّاد الإقامة ---- */
+.iqama{display:flex;flex-direction:column;align-items:center;gap:2px;background:linear-gradient(#1a6156,#124f46);border:1px solid var(--gold);border-radius:16px;padding:12px;margin:0 0 12px}
+.iqama[hidden]{display:none}
+.iqama span{color:var(--gold);font-size:15px}
+.iqama b{font-size:34px;letter-spacing:2px;font-variant-numeric:tabular-nums;direction:ltr}
+.iqama small{color:var(--mut);font-size:12.5px}
+/* ---- أزرار المشاركة ---- */
+.ghost.wide{display:block;width:100%;margin:6px 0 10px;border-radius:14px;padding:12px}
+.dhikr .ctl{gap:8px;flex-wrap:wrap}
+.dhikr .shr{background:#ffffff14;color:var(--txt);border:0;border-radius:20px;padding:8px 16px;font:inherit;cursor:pointer}
+.mushaf .ctl button[data-share]{margin-inline-start:auto}
+/* ---- متابعة القراءة ---- */
+.resume-row{margin:8px 0}
+.resume-row[hidden]{display:none}
+.resume-row .ghost{display:block;width:100%;border-radius:12px;padding:12px;text-align:center}
+.resume-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#1a6156;border:1px solid var(--gold);border-radius:14px;padding:10px 12px;margin:8px 0}
+.resume-bar[hidden]{display:none}
+.resume-bar span{flex:1 1 100%;font-size:14px;color:var(--txt)}
+.mushaf .ay.flash{outline:2px solid var(--gold);outline-offset:2px;transition:outline-color .3s}
+/* ---- دقايق الإقامة ---- */
+.mins{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:6px 0 12px}
+.mins label{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0;font-size:12.5px;color:var(--mut)}
+.mins input{width:100%;background:var(--card);color:var(--txt);border:1px solid #ffffff22;border-radius:10px;padding:8px;font:inherit;text-align:center;direction:ltr}
+/* ---- رسالة قصيرة ---- */
+.toast{position:fixed;inset-inline:14px;bottom:96px;z-index:40;background:#124f46;color:var(--txt);border:1px solid var(--gold);border-radius:14px;padding:12px 16px;font-size:14px;text-align:center;box-shadow:0 8px 24px #0007}
+.toast[hidden]{display:none}
+.toast.warn{border-color:#f2a98a;color:#ffd9c7}
+
+/* ---- الوضع الليلي: أسود وهادئ للقراءة بالليل، ويتبع النظام افتراضيًا ---- */
+html[data-theme="night"]{--bg:#000;--card:#0f1514;--gold:#c9a94f;--txt:#e6e2d6;--mut:#8fa8a2}
+html[data-theme="night"] body{background:linear-gradient(#000,#050807)}
+html[data-theme="night"] nav{background:#050807}
+html[data-theme="night"] .hero,html[data-theme="night"] .dhikr,html[data-theme="night"] .times li,html[data-theme="night"] .slist li,html[data-theme="night"] .mushaf .ay,html[data-theme="night"] .about,html[data-theme="night"] .iqama{background:#0f1514}
+html[data-theme="night"] .times li.next,html[data-theme="night"] .resume-bar{background:#12211f}
+html[data-theme="night"] .mushaf .tf{color:#cdd8d3}
+html[data-theme="night"] .qmsg,html[data-theme="night"] .notice{background:#1d1a10;color:#e8dcb8}
+@media (prefers-color-scheme: dark){
+  html[data-theme="system"]{--bg:#000;--card:#0f1514;--gold:#c9a94f;--txt:#e6e2d6;--mut:#8fa8a2}
+  html[data-theme="system"] body{background:linear-gradient(#000,#050807)}
+  html[data-theme="system"] nav{background:#050807}
+  html[data-theme="system"] .hero,html[data-theme="system"] .dhikr,html[data-theme="system"] .times li,html[data-theme="system"] .slist li,html[data-theme="system"] .mushaf .ay,html[data-theme="system"] .about,html[data-theme="system"] .iqama{background:#0f1514}
+  html[data-theme="system"] .times li.next,html[data-theme="system"] .resume-bar{background:#12211f}
+  html[data-theme="system"] .mushaf .tf{color:#cdd8d3}
+  html[data-theme="system"] .qmsg,html[data-theme="system"] .notice{background:#1d1a10;color:#e8dcb8}
+}

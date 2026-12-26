@@ -1,7 +1,7 @@
 // نسخة الكاش: ارفع الرقم مع كل إصدار (انظر RELEASE.md). الكاش القديم يُحذف عند التفعيل.
-const VERSION = 'v7';
+const VERSION = 'v8';
 const C = 'noor-' + VERSION;
-const F = ['./', 'index.html', 'style.css', 'app.js', 'prayer.js', 'adhkar.js', 'quran.js', 'privacy.html', 'changelog.html',
+const F = ['./', 'index.html', 'style.css', 'app.js', 'prayer.js', 'i18n.js', 'share.js', 'adhkar.js', 'quran.js', 'privacy.html', 'changelog.html',
   'fonts/AmiriQuran.ttf', 'data/surahs.json', 'manifest.json', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
