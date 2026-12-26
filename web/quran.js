@@ -16,6 +16,48 @@ const pad = (n, l = 3) => String(n).padStart(l, '0');
 const qs = k => document.querySelector(k);
 const AR = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
 const digits = x => String(x).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+const QT = (k, v) => (window.NoorText ? NoorText.t(k, v) : k);
+// ---- آخر موضع في القراءة: بنحفظ السورة والآية اللي وقف عندها ونعرضله يتابع
+const readPos = () => { try { const p = JSON.parse(localStorage.getItem('noor.readPos') || 'null'); return p && p.surah >= 1 && p.surah <= 114 && p.ayah >= 0 ? p : null; } catch (_) { return null; } };
+const saveReadPos = (surah, ayah) => { try { localStorage.setItem('noor.readPos', JSON.stringify({ surah, ayah, at: Date.now() })); } catch (_) {} };
+let posTimer = null;
+function trackReadPos() {
+  if (!Q.cur || !Q.posReady) return;
+  const els = document.querySelectorAll('#qAyahs .ay');
+  if (!els.length) return;
+  let seen = els.length - 1;
+  for (const el of els) { const r = el.getBoundingClientRect(); if (r.bottom > 150) { seen = +el.id.slice(2); break; } }
+  if (seen >= 0 && seen !== Q.pos) { Q.pos = seen; saveReadPos(Q.cur, seen); }
+}
+addEventListener('scroll', () => { if (posTimer) return; posTimer = setTimeout(() => { posTimer = null; trackReadPos(); }, 400); }, { passive: true });
+function goToAyah(i) {
+  const el = qs('#ay' + i); if (!el) return;
+  el.scrollIntoView({ block: 'start', behavior: 'auto' });
+  el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1800);
+}
+// زر «متابعة من آخر موضع» فوق قائمة السور
+function renderResumeList(hasFilter) {
+  const box = qs('#qResumeList'); if (!box) return;
+  const pos = hasFilter ? null : readPos();
+  if (!pos) { box.hidden = true; box.innerHTML = ''; return; }
+  const nm = (Q.meta[pos.surah - 1] || {}).name || pos.surah;
+  box.innerHTML = `<button class="ghost" id="qResumeBtn">${QT('resume.list')} · ${nm} · ${AR(pos.ayah + 1)}</button>`;
+  box.hidden = false;
+}
+async function shareAyah(i) {
+  if (!window.NoorShare || !Q.cur || !Q.ayahs[i]) return;
+  const meta = Q.meta[Q.cur - 1] || {};
+  try {
+    await NoorShare.ready();
+    const card = NoorShare.ayahCard({
+      text: Q.ayahs[i],
+      ref: 'سورة ' + meta.name + ' · الآية ' + AR(i + 1),
+      meta: 'نص المصحف: رواية حفص عن عاصم\nالمصدر: Tanzil Project (tanzil.net)',
+    });
+    const r = await NoorShare.shareOrDownload(card, 'noor-ayah-' + Q.cur + '-' + (i + 1) + '.png', QT('share.card.ayah'));
+    if (r === 'downloaded' && window.noorToast) noorToast(QT('share.done'));
+  } catch (e) { console.warn('share ayah', e); if (window.noorToast) noorToast(QT('share.fail'), true); }
+}
 
 async function qget(p) {
   const r = await fetch(p, { cache: 'no-cache' });
@@ -59,10 +101,11 @@ function renderSurahs(f) {
   }).map(s => `<li data-n="${s.n}"><span class="num">${AR(s.n)}</span><span class="nm">${s.name}</span><small>${s.type === 'Meccan' ? 'مكية' : 'مدنية'} · ${AR(s.count)} آية</small></li>`).join('');
   if (!qs('#surahList').innerHTML) showMsg('#qMsg', 'مفيش سورة بالاسم أو الرقم دا.');
   else if (!Q.loadErr) hideMsg('#qMsg');
+  renderResumeList(!!t);
 }
 async function openSurah(n) {
   const m = Q.meta[n - 1]; if (!m) return;
-  stopAudio(); Q.cur = n; Q.ayahs = [];
+  stopAudio(); Q.cur = n; Q.ayahs = []; Q.pos = -1; Q.posReady = false;
   showMsg('#qMsg', 'جارٍ تحميل السورة…');
   try {
     const ayahs = await qget(`data/q/${n}.json`);
@@ -79,9 +122,20 @@ async function openSurah(n) {
   qs('#qList').hidden = true; qs('#qReader').hidden = false; qs('#qTitle').textContent = m.name;
   const bism = (n !== 1 && n !== 9) ? '<div class="bism">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>' : '';
   qs('#qAyahs').innerHTML = bism + Q.ayahs.map((t, i) => `<div class="ay" id="ay${i}"><div class="at">${t} <span class="no">﴿${AR(i + 1)}﴾</span></div>
-    <div class="ctl"><button data-play="${i}">▶ استماع</button><button data-tf="${i}">تفسير</button></div><div class="tf" hidden></div></div>`).join('');
+    <div class="ctl"><button data-play="${i}">▶ استماع</button><button data-tf="${i}">تفسير</button><button data-share="${i}">${QT('share.ayah')}</button></div><div class="tf" hidden></div></div>`).join('');
   qs('#tafsirSrc').textContent = tafsirSource();
   hideMsg('#qAudioMsg');
+  // آخر موضع: لو كان وقف في نفس السورة نعرضله يتابع من الآية اللي وقف عندها
+  const bar = qs('#qResume'), pos = readPos();
+  if (bar) {
+    if (pos && pos.surah === n && pos.ayah > 0 && pos.ayah < Q.ayahs.length) {
+      qs('#qResumeTxt').textContent = QT('resume.saved', { surah: m.name, ayah: AR(pos.ayah + 1) });
+      qs('#qResumeGo').textContent = QT('resume.jump');
+      qs('#qResumeHide').textContent = QT('resume.hide');
+      bar.dataset.ayah = String(pos.ayah); bar.hidden = false;
+    } else { bar.hidden = true; bar.dataset.ayah = ''; }
+  }
+  setTimeout(() => { Q.posReady = true; }, 1200); // مانسجلش الموضع من مجرد فتح السورة
   if (window.noorRoute) noorRoute.surah(n);
   window.scrollTo(0, 0);
 }
@@ -136,7 +190,11 @@ document.addEventListener('click', e => {
   const li = e.target.closest('#surahList li'); if (li) return openSurah(+li.dataset.n);
   const p = e.target.closest('[data-play]'); if (p) return playAyah(+p.dataset.play, false);
   const t = e.target.closest('[data-tf]'); if (t) return showTafsir(+t.dataset.tf);
-  if (e.target.id === 'qBack') { stopAudio(); qs('#qReader').hidden = true; qs('#qList').hidden = false; if (window.noorRoute) noorRoute.surah(null); }
+  const sh = e.target.closest('[data-share]'); if (sh) return shareAyah(+sh.dataset.share);
+  if (e.target.id === 'qResumeGo') { const i = +qs('#qResume').dataset.ayah; if (Number.isInteger(i)) { goToAyah(i); Q.pos = i; saveReadPos(Q.cur, i); } qs('#qResume').hidden = true; return; }
+  if (e.target.id === 'qResumeHide') { qs('#qResume').hidden = true; return; }
+  if (e.target.id === 'qResumeBtn') { const pos = readPos(); if (pos) { qs('#qResumeList').hidden = true; openSurah(pos.surah).then(() => goToAyah(pos.ayah)); } return; }
+  if (e.target.id === 'qBack') { stopAudio(); Q.cur = null; Q.posReady = false; qs('#qReader').hidden = true; qs('#qList').hidden = false; renderResumeList(false); if (window.noorRoute) noorRoute.surah(null); }
   if (e.target.id === 'qPlayAll') playAyah(0, true);
 });
 document.addEventListener('change', async e => {

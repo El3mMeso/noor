@@ -17,9 +17,26 @@ const store = {
   set: (k, v) => { try { localStorage.setItem('noor.' + k, JSON.stringify(v)); } catch {} },
 };
 const ADHANS = [['', 'نغمة قصيرة (بدون أذان)'], ['audio/adhan1.mp3', 'المؤذن ١'], ['audio/adhan2.mp3', 'المؤذن ٢'], ['audio/adhan3.mp3', 'المؤذن ٣ (أذان قصير)'], ['audio/adhan4.mp3', 'المؤذن ٤']];
-const S = Object.assign({ adhan: 'audio/adhan3.mp3', city: 0, geo: null, method: 'egypt', methodAuto: true, hanafi: false, h12: true, notify: false, sound: false, adhkarRem: false },
+const IQAMA_DEFAULT = { fajr: 20, dhuhr: 10, asr: 10, maghrib: 5, isha: 10 };
+const S = Object.assign({ adhan: 'audio/adhan3.mp3', city: 0, geo: null, method: 'egypt', methodAuto: true, hanafi: false, h12: true, notify: false, sound: false, adhkarRem: false, pre10: false, pre20: false, iqama: false, theme: 'system', iqamaMin: null },
   store.get('settings', {}));
+S.iqamaMin = Object.assign({}, IQAMA_DEFAULT, S.iqamaMin || {}); // إعدادات قديمة محفوظة قبل ما الإقامة توجد
 const save = () => store.set('settings', S);
+// نصوص الواجهة الجديدة من القاموس العربي/الإنجليزي (i18n.js)
+const T = (k, v) => (window.NoorText ? NoorText.t(k, v) : k);
+const iqamaMinutes = k => { const n = Number(S.iqamaMin && S.iqamaMin[k]); return Number.isFinite(n) && n >= 0 ? Math.min(90, Math.round(n)) : IQAMA_DEFAULT[k]; };
+// المظهر: يتبع النظام افتراضيًا، وفيه اختيار يدوي نهاري/ليلي
+const THEMES = ['system', 'day', 'night'];
+function applyTheme() { try { document.documentElement.dataset.theme = THEMES.includes(S.theme) ? S.theme : 'system'; } catch (_) {} }
+// رسالة قصيرة أسفل الشاشة بدل ما نسيب المستخدم من غير رد
+let toastT = null;
+function toast(msg, warn) {
+  const el = $('#toast'); if (!el) return;
+  el.textContent = msg || ''; el.className = 'toast' + (warn ? ' warn' : ''); el.hidden = !msg;
+  if (toastT) clearTimeout(toastT);
+  if (msg) toastT = setTimeout(() => { el.hidden = true; }, 3200);
+}
+window.noorToast = toast;
 const GEO_TTL = 30 * 24 * 3600 * 1000; // الموقع المحفوظ ينتهي بعد 30 يوم
 
 // طريقة الحساب الافتراضية حسب المكان
@@ -79,7 +96,9 @@ function renderTimes() {
   tick();
 }
 function tick() {
-  const now = new Date(), next = schedule(now).find(x => x.at > now);
+  const now = new Date();
+  renderIqama(now);
+  const next = schedule(now).find(x => x.at > now);
   if (!next) return;
   let s = Math.floor((next.at - now) / 1000);
   const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
@@ -88,10 +107,12 @@ function tick() {
   document.querySelectorAll('#times li').forEach(li => li.classList.toggle('next', li.dataset.k === next.k));
   if (next.k !== window._lastNext) { window._lastNext = next.k; if (window._init) renderTimes(); }
 }
+const hijriText = d => new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+const gregText = d => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(d);
 function renderDates() {
   const d = new Date();
-  $('#hijri').textContent = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
-  $('#greg').textContent = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+  $('#hijri').textContent = hijriText(d);
+  $('#greg').textContent = gregText(d);
 }
 // ---- الأذكار
 let cat = 'morning';
@@ -104,7 +125,7 @@ function renderAdhkar() {
   $('#adhkarList').innerHTML = ADHKAR[cat].items.map((it, i) => {
     const done = p[cat + i] || 0, left = Math.max(0, it.n - done);
     return `<div class="dhikr ${left === 0 ? 'done' : ''}"><div class="tx">${it.t}</div><div class="src">${it.w ? "<b class=\"weak\">فيه خلاف في ثبوته</b> " : ""}${it.s}</div>
-      <div class="ctl"><span>التكرار: ${it.n}</span><button class="cnt" data-i="${i}">${left === 0 ? '✓ تم' : 'المتبقي ' + left}</button></div></div>`;
+      <div class="ctl"><span>التكرار: ${it.n}</span><button class="cnt" data-i="${i}">${left === 0 ? '✓ تم' : 'المتبقي ' + left}</button><button class="shr" data-shr="${i}">${T('share.dhikr')}</button></div></div>`;
   }).join('');
 }
 // ---- المسبحة
@@ -134,11 +155,60 @@ function checkAlerts() {
     const id = x.k + x.at.toISOString();
     if (x.at <= now && now - x.at < 90e3 && !fired.has(id)) { fired.add(id); store.set('fired', [...fired].slice(-30)); notify('حان الآن وقت صلاة ' + NAMES[x.k], 'حيّ على الصلاة · ' + place().name); }
   }
+  // تنبيه قبل الأذان والتطبيق مفتوح (الجدولة النظامية في scheduleNative)
+  if (S.pre10 || S.pre20) for (const x of schedule(now)) for (const m of [S.pre20 ? 20 : 0, S.pre10 ? 10 : 0].filter(Boolean)) {
+    const at = new Date(x.at.getTime() - m * 60e3), id = 'pre' + m + x.k + x.at.toISOString();
+    if (now >= at && now - at < 90e3 && !fired.has(id)) { fired.add(id); store.set('fired', [...fired].slice(-30)); notify(T('preadhan.title', { minutes: m, prayer: NAMES[x.k] }), T('preadhan.body', { city: place().name })); }
+  }
   if (S.adhkarRem) {
     const { t, tz } = timesFor(now);
     const pts = [['morning', toInstant(now, t.fajr, tz).getTime() + 30 * 60e3, 'أذكار الصباح'], ['evening', toInstant(now, t.asr, tz).getTime() + 60 * 60e3, 'أذكار المساء']];
     for (const [c, at, nm] of pts) { const id = c + todayKey(); if (now >= at && now - at < 90e3 && !fired.has(id)) { fired.add(id); notify('وقت ' + nm, 'لا تنسَ وردك من ' + nm); } }
   }
+}
+// ---- عدّاد الإقامة: بعد دخول وقت الصلاة، لحد ما تخلص دقايق الإقامة المختارة
+function iqamaState(now) {
+  if (!S.iqama) return null;
+  const { t, tz } = timesFor(now), ms = now.getTime();
+  for (const k of PRAYERS) {
+    const at = toInstant(now, t[k], tz); if (isNaN(at)) continue;
+    const mins = iqamaMinutes(k), end = at.getTime() + mins * 60e3;
+    if (ms >= at.getTime() && ms < end) return { k, mins, left: Math.floor((end - ms) / 1000) };
+  }
+  return null;
+}
+function renderIqama(now) {
+  const el = $('#iqamaCard'); if (!el) return;
+  const st = iqamaState(now || new Date());
+  if (!st) { el.hidden = true; return; }
+  el.hidden = false;
+  $('#iqamaName').textContent = 'الإقامة · ' + NAMES[st.k];
+  $('#iqamaLeft').textContent = String(Math.floor(st.left / 60)).padStart(2, '0') + ':' + String(st.left % 60).padStart(2, '0');
+  $('#iqamaLbl').textContent = T('iqama.duration') + ' · ' + st.mins + ' ' + T('iqama.minutes');
+}
+// ---- مشاركة كصورة: الرسم كله محلي بالـcanvas، مفيش صورة ولا نص بيطلع لأي سيرفر
+async function shareTodayTimes() {
+  if (!window.NoorShare) return;
+  const now = new Date(), { p, t } = timesFor(now);
+  try {
+    await NoorShare.ready();
+    const card = NoorShare.prayerCard({
+      city: p.name, hijri: hijriText(now), greg: gregText(now),
+      rows: PRAYERS.map(k => ({ name: NAMES[k], time: Prayer.fmt(t[k], S.h12) })),
+      method: Prayer.METHODS[S.method].name,
+    });
+    const r = await NoorShare.shareOrDownload(card, 'noor-prayer-times-' + todayKey() + '.png', T('share.times'));
+    if (r === 'downloaded') toast(T('share.done'));
+    if (r === 'cancelled') toast(T('share.cancelled'));
+  } catch (e) { console.warn('share times', e); toast(T('share.fail'), true); }
+}
+function shareDhikr(i) {
+  const it = ADHKAR[cat] && ADHKAR[cat].items[i];
+  if (!it || !window.NoorShare) return;
+  NoorShare.ready()
+    .then(() => NoorShare.shareOrDownload(NoorShare.dhikrCard({ text: it.t, source: it.s, count: it.n }), 'noor-dhikr-' + (i + 1) + '.png', T('share.card.dhikr')))
+    .then(r => { if (r === 'downloaded') toast(T('share.done')); })
+    .catch(e => { console.warn('share dhikr', e); toast(T('share.fail'), true); });
 }
 // ---- الإعدادات والربط
 function initSettings() {
@@ -149,6 +219,16 @@ function initSettings() {
   $('#methodSel').innerHTML = Object.entries(Prayer.METHODS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
   $('#methodSel').value = S.method; $('#asrSel').value = S.hanafi ? 1 : 0; $('#hourSel').value = S.h12 ? 1 : 0;
   $('#notifyChk').checked = S.notify; $('#soundChk').checked = S.sound; $('#adhkarChk').checked = S.adhkarRem;
+  // المظهر والتنبيهات الجديدة (نصوص من القاموس العربي/الإنجليزي)
+  $('#themeSel').innerHTML = THEMES.map(k => `<option value="${k}">${T('theme.' + k)}</option>`).join('');
+  $('#themeSel').value = THEMES.includes(S.theme) ? S.theme : 'system';
+  $('#themeLbl').textContent = T('settings.theme');
+  $('#pre10Chk').checked = !!S.pre10; $('#pre10Lbl').textContent = T('settings.pre10');
+  $('#pre20Chk').checked = !!S.pre20; $('#pre20Lbl').textContent = T('settings.pre20');
+  $('#iqamaChk').checked = !!S.iqama; $('#iqamaLbl2').textContent = T('settings.iqama');
+  $('#iqamaMins').hidden = !S.iqama;
+  document.querySelectorAll('#iqamaMins input').forEach(inp => { inp.value = iqamaMinutes(inp.dataset.k); });
+  $('#shareTimesBtn').textContent = T('share.times');
 }
 var refresh = function () { save(); initSettings(); renderTimes(); renderQibla(); };
 // ---- روابط الأقسام (hash) وزر الرجوع
@@ -180,7 +260,9 @@ document.addEventListener('click', e => {
   if (tb) { activateTab(tb.dataset.tab, true); return; }
   const cb = e.target.closest('#adhkarCats button'); if (cb) { cat = cb.dataset.c; renderAdhkar(); return; }
   const ab = e.target.closest('.dhikr .cnt');
-  if (ab) { const p = progress(), k = cat + ab.dataset.i, it = ADHKAR[cat].items[ab.dataset.i]; p[k] = Math.min(it.n, (p[k] || 0) + 1); store.set('adhkarProgress', p); renderAdhkar(); }
+  if (ab) { const p = progress(), k = cat + ab.dataset.i, it = ADHKAR[cat].items[ab.dataset.i]; p[k] = Math.min(it.n, (p[k] || 0) + 1); store.set('adhkarProgress', p); renderAdhkar(); return; }
+  const sb = e.target.closest('.dhikr .shr');
+  if (sb) { shareDhikr(+sb.dataset.shr); return; }
 });
 $('#tapBtn').onclick = () => { tCount++; tTotal++; store.set('tasbeehCount', tCount); store.set('tasbeehTotal', tTotal); renderTasbeeh(); if (navigator.vibrate) navigator.vibrate(15); };
 $('#resetTasbeeh').onclick = () => { tCount = 0; store.set('tasbeehCount', 0); renderTasbeeh(); };
@@ -199,6 +281,20 @@ $('#soundChk').onchange = e => { S.sound = e.target.checked; save(); scheduleNat
 $('#adhkarChk').onchange = e => { S.adhkarRem = e.target.checked; save(); if (e.target.checked && !isNativeApp()) askPerm(); scheduleNative(); };
 // في التطبيق الأصلي إذن الإشعارات بيتطلب من الإضافة نفسها، وaskPerm بتاعة المتصفح بترجع رفض دايمًا فبتكتب رسالة غلط
 $('#notifyChk').onchange = async e => { S.notify = e.target.checked; save(); if (S.notify && !isNativeApp()) await askPerm(); scheduleNative(); };
+// التنبيهات الجديدة: كل واحدة ليها صفها وقناتها، ومقفولة افتراضيًا
+const preRow = on => e => { S[on] = e.target.checked; save(); if (e.target.checked && !isNativeApp()) askPerm(); scheduleNative(); };
+$('#pre10Chk').onchange = preRow('pre10');
+$('#pre20Chk').onchange = preRow('pre20');
+$('#iqamaChk').onchange = e => { S.iqama = e.target.checked; save(); $('#iqamaMins').hidden = !S.iqama; scheduleNative(); renderIqama(); };
+document.querySelectorAll('#iqamaMins input').forEach(inp => {
+  inp.onchange = () => {
+    const v = Number(inp.value);
+    S.iqamaMin[inp.dataset.k] = Number.isFinite(v) && v >= 0 ? Math.min(90, Math.round(v)) : IQAMA_DEFAULT[inp.dataset.k];
+    inp.value = S.iqamaMin[inp.dataset.k]; save(); scheduleNative(); renderIqama();
+  };
+});
+$('#themeSel').onchange = e => { S.theme = THEMES.includes(e.target.value) ? e.target.value : 'system'; applyTheme(); save(); };
+$('#shareTimesBtn').onclick = shareTodayTimes;
 function askPerm() {
   const n = $('#notifyNote');
   if (!('Notification' in window)) { n.textContent = 'المتصفح لا يدعم التنبيهات. لو التطبيق مفتوح بيتم التنبيه داخليًا، ولو مقفول الاعتماد على تنبيهات النظام في نسخة أندرويد/آيفون.'; return; }
@@ -263,6 +359,14 @@ const RAW_SOUND = ['noor_tone', 'adhan1', 'adhan2', 'adhan3', 'adhan4']; // نف
 const adhanIndex = () => { const i = ADHANS.findIndex(a => a[0] === (S.adhan || '')); return i > 0 ? i : 0; };
 // صوت الأذان مقفول = نغمة قصيرة، مش أذان
 const channelFor = () => { const i = S.sound ? adhanIndex() : 0; return { id: CHANNELS[i], sound: RAW_SOUND[i] }; };
+// قناتين لوحدهم: تنبيه قبل الأذان وعدّاد الإقامة، عشان ما يتلخبطوش مع قناة وقت الصلاة
+const PRE_CHANNEL = 'noor-preadhan', IQAMA_CHANNEL = 'noor-iqama', ALERT_SOUND = 'noor_tone';
+const wantedChannels = () => {
+  const out = [];
+  if (S.pre10 || S.pre20) out.push({ id: PRE_CHANNEL, name: 'تنبيه قبل الأذان', description: 'تنبيه قبل دخول وقت الصلاة بعشر أو عشرين دقيقة', importance: 4, visibility: 1, vibration: true, sound: ALERT_SOUND });
+  if (S.iqama) out.push({ id: IQAMA_CHANNEL, name: 'عدّاد الإقامة', description: 'تنبيه عند انتهاء وقت الإقامة بعد الأذان', importance: 4, visibility: 1, vibration: true, sound: ALERT_SOUND });
+  return out;
+};
 function renderSchedInfo(kind, text) {
   const el = $('#schedInfo'); if (!el) return;
   el.className = 'note' + (kind === 'warn' ? ' warn' : '');
@@ -270,17 +374,23 @@ function renderSchedInfo(kind, text) {
 }
 let legacyChannelChecked = false;
 async function ensureChannel(LN) {
-  const ch = channelFor();
+  const ch = channelFor(), ids = [];
+  // القنوات الإضافية الأول، وقناة الصلاة في الآخر: هي القناة الأساسية اللي المستخدم بيشوفها
+  for (const c of wantedChannels()) {
+    if (LN.createChannel) { try { await LN.createChannel(c); } catch (e) { console.warn('channel', e); } }
+    ids.push(c.id);
+  }
   try {
     if (LN.createChannel) await LN.createChannel({ id: ch.id, name: 'مواقيت الصلاة', description: 'تنبيه دخول وقت الصلاة وأذكار الصباح والمساء', importance: 5, visibility: 1, vibration: true, sound: ch.sound });
   } catch (e) { console.warn('channel', e); }
+  ids.push(ch.id);
   if (LN.deleteChannel) {
-    const prev = store.get('channel', null), kill = [];
+    const prev = store.get('channelIds', null), kill = [];
     if (!legacyChannelChecked) { kill.push(LEGACY_CHANNEL); legacyChannelChecked = true; } // محاولة واحدة كل تشغيل
-    if (prev && prev !== ch.id) kill.push(prev);
+    if (Array.isArray(prev)) for (const id of prev) if (!ids.includes(id)) kill.push(id);
     for (const id of kill) { try { await LN.deleteChannel({ id }); } catch (_) {} }
   }
-  store.set('channel', ch.id);
+  store.set('channelIds', ids); store.set('channel', ch.id);
   return ch;
 }
 async function checkExactAlarms(LN) {
@@ -308,7 +418,7 @@ async function scheduleNative() {
   if (!LN) return; // على المتصفح مفيش جدولة نظام
   try {
     const prev = (await LN.getPending()).notifications || [];
-    if (!S.notify && !S.adhkarRem) {
+    if (!S.notify && !S.adhkarRem && !S.pre10 && !S.pre20 && !S.iqama) {
       if (prev.length) await LN.cancel({ notifications: prev });
       renderSchedInfo('', 'التنبيهات مقفولة، مفيش تنبيهات مجدولة.');
       return;
@@ -316,8 +426,11 @@ async function scheduleNative() {
     let perm = await LN.checkPermissions(); if (perm.display !== 'granted') perm = await LN.requestPermissions();
     if (perm.display !== 'granted') { renderSchedInfo('warn', 'إشعارات نور مرفوضة من إعدادات الجهاز، فمفيش تنبيه هيوصل.'); return; }
     const ch = await ensureChannel(LN);
-    const now = new Date(), list = []; let id = 1;
-    const DAYS = 30; // أندرويد بيقبل لحد 500 تنبيه مجدول: 30 يوم × 5 صلوات + تذكيرات الأذكار
+    const now = new Date(), list = []; let id = 1, preId = 1001, iqId = 2001;
+    const leads = [S.pre20 ? 20 : 0, S.pre10 ? 10 : 0].filter(Boolean);
+    // أندرويد بيقبل لحد حوالي 500 تنبيه مجدول، فعدد الأيام بيقل لما نضيف أنواع تنبيهات أكتر
+    const perDay = (S.notify ? PRAYERS.length : 0) + (S.adhkarRem ? 2 : 0) + leads.length * PRAYERS.length + (S.iqama ? PRAYERS.length : 0);
+    const DAYS = Math.max(5, Math.min(30, Math.floor(380 / Math.max(1, perDay))));
     for (let d = 0; d < DAYS; d++) {
       const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d), { t, tz } = timesFor(day);
       if (S.notify) for (const k of PRAYERS) {
@@ -327,6 +440,17 @@ async function scheduleNative() {
       if (S.adhkarRem) for (const [nm, hour] of [['أذكار الصباح', t.fajr + 0.5], ['أذكار المساء', t.asr + 1]]) {
         const at = toInstant(day, hour, tz); if (isNaN(at) || at <= now) continue;
         list.push({ id: id++, title: 'وقت ' + nm, body: 'لا تنسَ وردك من ' + nm, channelId: ch.id, sound: ch.sound, schedule: { at, allowWhileIdle: true } });
+      }
+      // تنبيهات ما قبل الأذان: قناتها لوحدها، وصوتها نغمة قصيرة، ومش بتلمس قناة الصلاة
+      for (const m of leads) for (const k of PRAYERS) {
+        const at = toInstant(day, t[k] - m / 60, tz); if (isNaN(at) || at <= now) continue;
+        list.push({ id: preId++, title: T('preadhan.title', { minutes: m, prayer: NAMES[k] }), body: T('preadhan.body', { city: place().name }), channelId: PRE_CHANNEL, sound: ALERT_SOUND, schedule: { at, allowWhileIdle: true } });
+      }
+      // تنبيه الإقامة: لحظة الأذان + الدقايق المختارة لكل صلاة
+      if (S.iqama) for (const k of PRAYERS) {
+        const mins = iqamaMinutes(k), at = new Date(toInstant(day, t[k], tz).getTime() + mins * 60000);
+        if (isNaN(at) || at <= now) continue;
+        list.push({ id: iqId++, title: T('iqama.title', { minutes: mins }), body: T('iqama.body', { prayer: NAMES[k], city: place().name }), channelId: IQAMA_CHANNEL, sound: ALERT_SOUND, schedule: { at, allowWhileIdle: true } });
       }
     }
     if (!list.length) { renderSchedInfo('warn', 'مفيش تنبيهات جاهزة للجدولة.'); return; }
@@ -366,7 +490,7 @@ if (!isNativeApp() && 'serviceWorker' in navigator && location.protocol !== 'fil
     .then(reg => { reg.update().catch(() => {}); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); }); })
     .catch(() => {});
 }
-initSettings(); renderDates(); renderTimes(); renderAdhkar(); renderTasbeeh(); renderQibla(); routeFromHash();
+initSettings(); applyTheme(); renderDates(); renderTimes(); renderAdhkar(); renderTasbeeh(); renderQibla(); routeFromHash();
 window._init = true;
 setInterval(() => { tick(); checkAlerts(); }, 1000);
 scheduleNative(); checkUpdate();
