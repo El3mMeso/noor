@@ -85,4 +85,25 @@ public class NoorSystemPlugin extends Plugin {
             call.reject("تعذر تجهيز صوت الأذان: " + e.getMessage());
         }
     }
+
+    /**
+     * فتح رابط بره التطبيق في المتصفح. صفحة التحميل لازم تتفتح في المتصفح نفسه،
+     * مش جوه صفحة التطبيق، عشان المتصفح هو اللي ينزّل الملف.
+     */
+    @PluginMethod
+    public void openExternal(PluginCall call) {
+        String url = call.getString("url", "");
+        if (url == null || !url.startsWith("https://")) {
+            call.reject("رابط غير معروف");
+            return;
+        }
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("تعذر فتح المتصفح");
+        }
+    }
 }

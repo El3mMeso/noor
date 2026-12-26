@@ -1,5 +1,5 @@
 // إصدار التطبيق: يُحدَّث مع كل إصدار (انظر RELEASE.md) ويُقارَن بملف version.json على الموقع
-const APP_VERSION = '1.1.0', APP_VERSION_CODE = 3;
+const APP_VERSION = '1.1.4', APP_VERSION_CODE = 7;
 // المدينة، خط الطول/العرض، المنطقة الزمنية، وطريقة الحساب المعتمدة فيها
 const CITIES = [
   ['القاهرة', 30.0444, 31.2357, 'Africa/Cairo', 'egypt'], ['الإسكندرية', 31.2001, 29.9187, 'Africa/Cairo', 'egypt'],
@@ -359,25 +359,89 @@ $('#compassBtn').onclick = async () => {
 // ---- تحديث التطبيق: نقرأ نسخة الموقع الصغيرة ونعرض شريط لو فيه أحدث
 // داخل التطبيق الصفحات محزومة محليًا، فملف version.json المحلي بيبقى نسخة قديمة؛
 // عشان كدا بنقرأ نسخة الموقع المنشور الأول (GitHub Pages بيسمح بـCORS)، وبعدها المحلي.
+// ---- تحديث التطبيق: نقرأ ملف النسخة الصغير من الموقع ونعرض شريط لو فيه أحدث
+// داخل التطبيق الصفحات محزومة محليًا، فملف version.json المحلي بيبقى نسخة قديمة؛
+// عشان كدا بنقرأ نسخة الموقع المنشور الأول (GitHub Pages بيسمح بـCORS)، وبعدها المحلي.
+// الشريط بيظهر مرة واحدة لكل إصدار: لو المستخدم قفله مبيظهرش تاني لحد ما الإصدار يتغير.
+// ولو النت واقف أو الملف مش موجود، بنسكت من غير أي رسالة للمستخدم.
 const VERSION_URLS = ['https://el3mmeso.github.io/noor/version.json', 'version.json'];
-async function checkUpdate() {
-  for (const url of VERSION_URLS) {
-    try {
-      const r = await fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
-      if (!r.ok) continue;
-      const v = await r.json();
-      if (v.version) $('#verLine').textContent = 'الإصدار ' + v.version;
-      if (Number(v.versionCode) > APP_VERSION_CODE) {
-        $('#updateTxt').textContent = 'فيه نسخة جديدة ' + v.version + ' من نور';
-        $('#updateBtn').href = v.downloadPage || 'https://el3mmeso.github.io/noor/download.html';
-        $('#updateBar').hidden = false;
-        return;
-      }
-      return;
-    } catch (_) { /* جرّب المصدر التالي */ }
+const DOWNLOAD_PAGE = 'https://el3mmeso.github.io/noor/download.html'; // نفس صفحة التحميل المنشورة، مايتغيرش
+const UPDATE_SEEN = 'updateSeen'; // مفتاح آخر إصدار المستخدم قفل تنبيهه
+const appCode = () => { const n = Number(APP_VERSION_CODE); return Number.isFinite(n) ? n : 0; };
+const pubCode = v => { const n = Number(v && v.versionCode); return Number.isFinite(n) ? n : 0; };
+// مقارنة احتياطية بالإصدار النصي لو الملف مافيهوش versionCode
+const cmpVer = (a, b) => {
+  const A = String(a || '').split('.'), B = String(b || '').split('.');
+  for (let i = 0; i < Math.max(A.length, B.length); i++) {
+    const x = Number(A[i] || 0) || 0, y = Number(B[i] || 0) || 0;
+    if (x !== y) return x > y ? 1 : -1;
   }
+  return 0;
+};
+const isNewer = v => (pubCode(v) && appCode() ? pubCode(v) > appCode() : cmpVer(v && v.version, APP_VERSION) > 0);
+const seenKey = v => (pubCode(v) ? 'c' + pubCode(v) : 'v' + String((v && v.version) || ''));
+async function readVersionFile() {
+  for (const base of VERSION_URLS) {
+    try {
+      const r = await fetch(base + (base.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
+      if (!r || !r.ok) continue;
+      const v = await r.json();
+      if (v && (v.version || v.versionCode)) return v;
+    } catch (_) { /* أوفلاين أو الملف مش موجود: نسكت ونكمل */ }
+  }
+  return null;
 }
-$('#updateClose').onclick = () => { $('#updateBar').hidden = true; };
+function showUpdateBar(v, preview) {
+  const bar = $('#updateBar'), txt = $('#updateTxt');
+  if (!bar || !txt) return false;
+  txt.textContent = T('update.available', { version: (v && v.version) || String(pubCode(v)) });
+  bar.dataset.version = seenKey(v);
+  if (preview) bar.dataset.preview = '1'; else delete bar.dataset.preview;
+  bar.hidden = false;
+  return true;
+}
+async function checkUpdate(force) {
+  const v = await readVersionFile();
+  if (!v) return { state: 'offline' };
+  if (!isNewer(v)) return { state: 'current', version: v.version };
+  if (!force && store.get(UPDATE_SEEN, '') === seenKey(v)) return { state: 'dismissed', version: v.version };
+  showUpdateBar(v);
+  return { state: 'newer', version: v.version };
+}
+// صفحة التحميل بتتفتح في المتصفح الخارجي، مش جوه صفحة التطبيق
+async function openDownloadPage() {
+  try {
+    const p = nativePlugins();
+    if (p && p.NoorSystem && p.NoorSystem.openExternal) { await p.NoorSystem.openExternal({ url: DOWNLOAD_PAGE }); return; }
+    if (p && p.Browser && p.Browser.open) { await p.Browser.open({ url: DOWNLOAD_PAGE }); return; }
+    if (window.open && window.open(DOWNLOAD_PAGE, '_system')) return;
+  } catch (_) { /* الإضافة رفضت: بنكمل بالطرق التانية */ }
+  try { window.location.href = DOWNLOAD_PAGE; } catch (_) {}
+}
+$('#updateBtn').onclick = e => { e.preventDefault(); openDownloadPage(); };
+$('#updateClose').onclick = () => {
+  const bar = $('#updateBar');
+  if (bar && bar.dataset.version && bar.dataset.preview !== '1') store.set(UPDATE_SEEN, bar.dataset.version);
+  if (bar) bar.hidden = true;
+};
+// إعادة الفحص لما التطبيق يرجع للمقدمة، مش أول فتحة بس (من غير إزعاج: المقفول بيفضل مقفول)
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') checkUpdate();
+});
+// الفوتر بيعرض نسخة التطبيق نفسه (APP_VERSION)، وملف version.json بيحرّك تنبيه التحديث بس
+$('#verLine').textContent = 'الإصدار ' + APP_VERSION;
+// معاينة شكل التنبيه للمراجعة: خمس نقرات على سطر الإصدار في الفوتر، ومش بتقفل إصدار حقيقي
+(() => {
+  const el = $('#verLine');
+  if (!el) return;
+  let taps = 0, t = null;
+  el.addEventListener('click', () => {
+    taps++; clearTimeout(t); t = setTimeout(() => { taps = 0; }, 1500);
+    if (taps < 5) return;
+    taps = 0;
+    showUpdateBar({ version: String(APP_VERSION).replace(/(\d+)$/, m => String(Number(m) + 1)), versionCode: appCode() + 1 }, true);
+  });
+})();
 // ---- تنبيهات النظام في تطبيق أندرويد/آيفون (تعمل والتطبيق مغلق)
 const isNativeApp = () => !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 const nativePlugins = () => (isNativeApp() && Capacitor.Plugins) || null;
@@ -594,6 +658,20 @@ initSettings(); applyTheme(); renderDates(); renderTimes(); renderAdhkar(); rend
 window._init = true;
 setInterval(() => { tick(); checkAlerts(); }, 1000);
 scheduleNative(); checkUpdate(); updateWidget();
+
+// زر «التحقق من وجود تحديث» في الإعدادات: جوه التطبيق الأصلي بس
+(() => {
+  const b = $('#updateCheckBtn');
+  if (!b || !isNativeApp()) return;
+  b.hidden = false;
+  b.onclick = async () => {
+    b.disabled = true;
+    const r = await checkUpdate(true);
+    b.disabled = false;
+    if (r.state === 'current') toast(T('update.current', { version: APP_VERSION }));
+    else if (r.state === 'offline') toast(T('update.offline'));
+  };
+})();
 
 $('#about').innerHTML = `<b>نور</b> · حقوق النشر © 2026 el3mm_mesoo · مرخّص بموجب GPL-3.0-only · <a href="https://www.instagram.com/el3mm_mesoo/" rel="noopener">Instagram @el3mm_mesoo</a><br>
 <b>صدقة جارية</b> على جميع موتى المسلمين. اللهم اغفر لهم وارحمهم واجعل هذا العمل في ميزان حسناتهم. لا تنساهم في دعواتك.<br>
