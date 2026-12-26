@@ -58,7 +58,7 @@ cd native && npm ci
 npx cap sync android && cd android && ./gradlew assembleDebug     # JDK 21 + Android SDK 35
 npx cap sync ios && npx cap open ios                               # على Mac
 ```
-اختبارات: `node tests/prayer.test.js` و `node tests/e2e.js` (يحتاج Chrome). تقارير التحقق من المصادر في `verification/`.
+اختبارات: `node tests/prayer.test.js` و `node tests/e2e.js` (يحتاج Chrome)، واختبارات الدفعتين: `node tests/features.test.js` و `node tests/features-b.test.js`. تقارير التحقق من المصادر في `verification/`.
 
 ## المصادر والتحقق
 انظر `VERIFICATION.md` و `CREDITS.md`. **المراجعة الشرعية النهائية من جهة علمية مختصة (الأزهر/دار الإفتاء) لم تتم بعد وهي شرط قبل النشر العام.**
