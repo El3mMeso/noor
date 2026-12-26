@@ -36,8 +36,13 @@ window.Capacitor = {
       checkExactNotificationSetting: async () => ({ exact_alarm: window.__exact }),
       changeExactNotificationSetting: async () => {}
     },
-    NoorSystem: { openBatterySettings: async () => {} }
-  }
+    NoorSystem: {
+      openBatterySettings: async () => {},
+      // صوت الأذان في التطبيق بيتقرا من res/raw عن طريق نسخة في الكاش، مش من أصول الويب
+      adhanUri: async o => { (window.__log.adhan = window.__log.adhan || []).push(o.name); return { uri: 'file:///data/user/0/com.el3mmmesoo.noor/cache/adhan/' + o.name + '.mp3' }; }
+    }
+  },
+  convertFileSrc: u => 'https://localhost/_capacitor_file_' + String(u).replace('file://', '')
 };
 // share sheet النظام: بنسجل اللي بيتسلم بدل ما نفتح حاجة
 Object.defineProperty(navigator, 'canShare', { value: d => !!(d && d.files && d.files.length), configurable: true });
@@ -192,7 +197,20 @@ Object.defineProperty(navigator, 'share', { value: async d => { window.__shared.
   const dc = JSON.parse(dcard);
   check('كارت الذكر فيه النص والعزو (١٠٨٠×١٣٥٠ ورسم فعلي)', dc.w === 1080 && dc.h === 1350 && dc.len > 20000);
 
-  // ---- 9) مفيش أي إرسال لأي سيرفر
+  // ---- 9) صوت الأذان جوه التطبيق: نسخة واحدة في res/raw عن طريق الإضافة (مش أصول الويب)
+  await ev("window.__log.adhan=[]; S.adhan='audio/adhan3.mp3'");
+  const a1 = await ev(`(async()=>{ await playAdhan(); return JSON.stringify({src: adhanAudio && adhanAudio.src, asked: window.__log.adhan}); })()`);
+  const A1 = JSON.parse(a1);
+  check('التطبيق بيطلب ملف الأذان من الإضافة باسمه في res/raw: ' + A1.asked, (A1.asked || []).includes('adhan3'));
+  check('الصوت بيتشغّل من مسار الكاش مش من أصول الويب', /_capacitor_file_.*adhan\/adhan3\.mp3/.test(A1.src || '') && !/\/audio\/adhan3\.mp3$/.test(A1.src || ''));
+  const a2 = await ev(`(async()=>{ S.adhan='audio/adhan1.mp3'; await playAdhan(); return JSON.stringify({src: adhanAudio && adhanAudio.src, asked: window.__log.adhan}); })()`);
+  const A2 = JSON.parse(a2);
+  check('تغيير المؤذن بيغيّر الملف المطلوب من res/raw', (A2.asked || []).includes('adhan1') && /adhan1\.mp3/.test(A2.src || ''));
+  const a3 = await ev(`(async()=>{ Capacitor.isNativePlatform = () => false; S.adhan='audio/adhan1.mp3'; await playAdhan(); return adhanAudio && adhanAudio.src; })()`);
+  check('على المتصفح الملف المجمّع زي ما هو (الموقع ما اتغيرش)', /\/audio\/adhan1\.mp3$/.test(a3 || ''));
+  await ev("Capacitor.isNativePlatform = () => true");
+
+  // ---- 10) مفيش أي إرسال لأي سيرفر
   const posts = reqs.filter(r => r.method !== 'GET' && !/cloudflareinsights\.com/.test(r.url));
   check('مفيش أي طلب غير GET طول الجلسة (مفيش رفع صور أو نصوص): ' + posts.map(r => r.method + ' ' + r.url).slice(0, 3).join(', '), posts.length === 0);
   const external = reqs.filter(r => !/^(http:\/\/localhost:|data:|blob:)/.test(r.url) && !/el3mmeso\.github\.io\/noor\/version\.json|cloudflareinsights\.com|everyayah\.com/.test(r.url));
