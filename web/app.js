@@ -17,7 +17,7 @@ const store = {
   set: (k, v) => { try { localStorage.setItem('noor.' + k, JSON.stringify(v)); } catch {} },
 };
 const ADHANS = [['', 'نغمة قصيرة (بدون أذان)'], ['audio/adhan1.mp3', 'المؤذن ١'], ['audio/adhan2.mp3', 'المؤذن ٢'], ['audio/adhan3.mp3', 'المؤذن ٣ (أذان قصير)'], ['audio/adhan4.mp3', 'المؤذن ٤']];
-const S = Object.assign({ adhan: 'audio/adhan3.mp3', city: 0, geo: null, method: 'egypt', methodAuto: true, hanafi: false, h12: true, notify: false, sound: false, adhkarRem: false },
+const S = Object.assign({ adhan: 'audio/adhan3.mp3', city: 0, geo: null, method: 'egypt', methodAuto: true, hanafi: false, h12: true, notify: false, sound: false, adhkarRem: false, preAdhan: false, preAdhanLead: 10 },
   store.get('settings', {}));
 const save = () => store.set('settings', S);
 const GEO_TTL = 30 * 24 * 3600 * 1000; // الموقع المحفوظ ينتهي بعد 30 يوم
@@ -149,6 +149,7 @@ function initSettings() {
   $('#methodSel').innerHTML = Object.entries(Prayer.METHODS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join('');
   $('#methodSel').value = S.method; $('#asrSel').value = S.hanafi ? 1 : 0; $('#hourSel').value = S.h12 ? 1 : 0;
   $('#notifyChk').checked = S.notify; $('#soundChk').checked = S.sound; $('#adhkarChk').checked = S.adhkarRem;
+  $('#preAdhanChk').checked = S.preAdhan; $('#preAdhanSel').value = String(S.preAdhanLead || 10);
 }
 var refresh = function () { save(); initSettings(); renderTimes(); renderQibla(); };
 // ---- روابط الأقسام (hash) وزر الرجوع
@@ -196,8 +197,11 @@ $('#hourSel').onchange = e => { S.h12 = e.target.value === '1'; refresh(); };
 $('#adhanSel').onchange = e => { S.adhan = e.target.value; save(); scheduleNative(); };
 $('#adhanPreview').onclick = () => { if (adhanAudio) stopAdhan(); else playAdhan(); };
 $('#soundChk').onchange = e => { S.sound = e.target.checked; save(); scheduleNative(); };
-$('#adhkarChk').onchange = e => { S.adhkarRem = e.target.checked; save(); if (e.target.checked) askPerm(); scheduleNative(); };
-$('#notifyChk').onchange = async e => { S.notify = e.target.checked; save(); if (S.notify) await askPerm(); scheduleNative(); };
+$('#adhkarChk').onchange = e => { S.adhkarRem = e.target.checked; save(); if (e.target.checked && !isNativeApp()) askPerm(); scheduleNative(); };
+// في التطبيق الأصلي إذن الإشعارات بيتطلب من الإضافة نفسها، وaskPerm بتاعة المتصفح بترجع رفض دايمًا فبتكتب رسالة غلط
+$('#notifyChk').onchange = async e => { S.notify = e.target.checked; save(); if (S.notify && !isNativeApp()) await askPerm(); scheduleNative(); };
+$('#preAdhanChk').onchange = e => { S.preAdhan = e.target.checked; save(); scheduleNative(); };
+$('#preAdhanSel').onchange = e => { S.preAdhanLead = Number(e.target.value) === 20 ? 20 : 10; save(); if (S.preAdhan) scheduleNative(); };
 function askPerm() {
   const n = $('#notifyNote');
   if (!('Notification' in window)) { n.textContent = 'المتصفح لا يدعم التنبيهات. لو التطبيق مفتوح بيتم التنبيه داخليًا، ولو مقفول الاعتماد على تنبيهات النظام في نسخة أندرويد/آيفون.'; return; }
@@ -252,44 +256,177 @@ async function checkUpdate() {
 }
 $('#updateClose').onclick = () => { $('#updateBar').hidden = true; };
 // ---- تنبيهات النظام في تطبيق أندرويد/آيفون (تعمل والتطبيق مغلق)
-const nativePlugins = () => (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && Capacitor.Plugins) || null;
-const channelSound = () => {
-  const f = (S.adhan || '').replace(/^audio\//, '');
-  return S.sound && f ? f : 'default';
-};
-async function ensureChannel(LN) {
-  if (!LN.createChannel) return;
-  try {
-    await LN.createChannel({ id: 'noor-prayer', name: 'مواقيت الصلاة', description: 'تنبيه دخول وقت الصلاة وأذكار الصباح والمساء', importance: 5, visibility: 1, vibration: true, sound: channelSound() });
-  } catch (e) { console.warn('channel', e); }
+const isNativeApp = () => !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+const nativePlugins = () => (isNativeApp() && Capacitor.Plugins) || null;
+// أندرويد بيجمّد صوت القناة أول ما تتعمل ومش بيسمح بتغييره بعد كده،
+// فكل اختيار صوت ليه قناته، والقناة القديمة اللي اتجمّدت على قيمة مش موجودة بتتحذف.
+const LEGACY_CHANNEL = 'noor-prayer';
+const CHANNELS = ['noor-prayer-tone', 'noor-prayer-adhan1', 'noor-prayer-adhan2', 'noor-prayer-adhan3', 'noor-prayer-adhan4'];
+const RAW_SOUND = ['noor_tone', 'adhan1', 'adhan2', 'adhan3', 'adhan4']; // نفس ترتيب ADHANS، والملفات في res/raw
+const SOON_CHANNEL = 'noor-prayer-soon'; // تنبيه قبل الأذان: أهمية 3 (من غير هيدز-أب) وصوت قصير
+const TEST_ID = 999; // تنبيه التجربة، مش جزء من الجدول فمش بيتلغى مع إعادة المطابقة
+const adhanIndex = () => { const i = ADHANS.findIndex(a => a[0] === (S.adhan || '')); return i > 0 ? i : 0; };
+// صوت الأذان مقفول = نغمة قصيرة، مش أذان
+const channelFor = () => { const i = S.sound ? adhanIndex() : 0; return { id: CHANNELS[i], sound: RAW_SOUND[i] }; };
+// معرّف ثابت لكل خانة: يوم × 12 + خانة، فإعادة المطابقة بتعرف التنبيه نفسه مهما اتغيّر ترتيبه
+const DAYS = 30, SLOTS = 12;
+const PRAYER_SLOT = { fajr: 1, dhuhr: 2, asr: 3, maghrib: 4, isha: 5 };
+const nid = (d, slot) => d * SLOTS + slot;
+function renderSchedInfo(kind, text) {
+  const el = $('#schedInfo'); if (!el) return;
+  el.className = 'note' + (kind === 'warn' ? ' warn' : '');
+  el.textContent = text || ''; el.hidden = !text;
 }
+let legacyChannelChecked = false;
+async function ensureChannels(LN) {
+  const ch = channelFor();
+  const make = async (id, name, importance, sound, desc) => {
+    try { if (LN.createChannel) await LN.createChannel({ id, name, description: desc, importance, visibility: 1, vibration: true, sound }); } catch (e) { console.warn('channel', e); }
+  };
+  await make(ch.id, 'مواقيت الصلاة', 5, ch.sound, 'تنبيه دخول وقت الصلاة');
+  await make(SOON_CHANNEL, 'تنبيه قبل الأذان', 3, 'noor_tone', 'تنبيه قبل وقت الصلاة بدقايق');
+  if (LN.deleteChannel) {
+    const prev = store.get('channel', null), kill = [];
+    if (!legacyChannelChecked) { kill.push(LEGACY_CHANNEL); legacyChannelChecked = true; } // محاولة واحدة كل تشغيل
+    if (prev && prev !== ch.id) kill.push(prev);
+    for (const id of kill) { try { await LN.deleteChannel({ id }); } catch (_) {} }
+  }
+  store.set('channel', ch.id);
+  return ch;
+}
+async function checkExactAlarms(LN) {
+  if (!LN.checkExactNotificationSetting) return true;
+  try {
+    const r = await LN.checkExactNotificationSetting(), ok = r.exact_alarm === 'granted';
+    const b = $('#exactBtn'); if (b) b.hidden = ok;
+    return ok;
+  } catch (_) { return true; }
+}
+const fmtWhen = v => { try { return new Intl.DateTimeFormat('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit' }).format(new Date(v)); } catch (_) { return ''; } };
+const fmtDay = v => { try { return new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'long' }).format(new Date(v)); } catch (_) { return ''; } };
+
+// كل التنبيهات المطلوبة دلوقتي، بمعرّفات ثابتة
+function wantedList(now) {
+  const ch = channelFor(), list = [];
+  for (let d = 0; d < DAYS; d++) {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d), { t, tz } = timesFor(day);
+    for (const k of PRAYERS) {
+      const slot = PRAYER_SLOT[k];
+      const at = toInstant(day, t[k], tz);
+      if (isNaN(at) || at <= now) continue;
+      if (S.notify) list.push({ id: nid(d, slot), kind: 'prayer', name: NAMES[k], title: 'حان الآن وقت صلاة ' + NAMES[k], body: 'حيّ على الصلاة · ' + place().name, channelId: ch.id, sound: ch.sound, schedule: { at, allowWhileIdle: true } });
+      // تنبيه قبل الأذان: أهمية أقل، وبيتقفل لوحده مع التنبيه اللي بعده (autoCancel)
+      if (S.notify && S.preAdhan) {
+        const pre = new Date(at.getTime() - Math.max(1, S.preAdhanLead) * 60000);
+        if (pre > now) list.push({ id: nid(d, 5 + slot), kind: 'soon', name: NAMES[k], title: 'قرب وقت صلاة ' + NAMES[k], body: 'فاضل ' + S.preAdhanLead + ' دقيقة · ' + place().name, channelId: SOON_CHANNEL, sound: 'noor_tone', autoCancel: true, schedule: { at: pre, allowWhileIdle: true } });
+      }
+    }
+    if (S.adhkarRem) for (const [slot, nm, hour] of [[11, 'أذكار الصباح', t.fajr + 0.5], [12, 'أذكار المساء', t.asr + 1]]) {
+      const at = toInstant(day, hour, tz); if (isNaN(at) || at <= now) continue;
+      list.push({ id: nid(d, slot), kind: 'adhkar', name: nm, title: 'وقت ' + nm, body: 'لا تنسَ وردك من ' + nm, channelId: ch.id, sound: ch.sound, schedule: { at, allowWhileIdle: true } });
+    }
+  }
+  return list.sort((a, b) => a.schedule.at - b.schedule.at);
+}
+
+// مطابقة: نضيف اللي ناقص أو اتغير، ونلغي اللي مش مطلوب. نفس المعرّف بيستبدل المنبه القديم،
+// فلو التطبيق اتقفل في أي لحظة مفيش تكرار ومفيش فجوة.
+async function reconcile(LN, wanted) {
+  const pending = (await LN.getPending()).notifications || [];
+  const have = new Map();
+  for (const n of pending) {
+    const at = n.schedule && n.schedule.at ? new Date(n.schedule.at).getTime() : 0;
+    have.set(n.id, { at, channelId: n.channelId });
+  }
+  const want = new Map(wanted.map(n => [n.id, n]));
+  const add = [];
+  for (const [id, n] of want) {
+    const h = have.get(id), at = new Date(n.schedule.at).getTime();
+    if (!h || Math.abs(h.at - at) > 1000 || (h.channelId || '') !== n.channelId) add.push(n);
+  }
+  const drop = pending.filter(n => n.id !== TEST_ID && !want.has(n.id));
+  if (add.length) await LN.schedule({ notifications: add });
+  if (drop.length) await LN.cancel({ notifications: drop.map(n => ({ id: n.id })) });
+  return { added: add.length, dropped: drop.length };
+}
+
+async function showSchedState(LN, wanted) {
+  const exact = await checkExactAlarms(LN);
+  let perm = null, pending = [];
+  try { perm = await LN.checkPermissions(); } catch (_) {}
+  try { pending = (await LN.getPending()).notifications || []; } catch (_) {}
+  const now = Date.now();
+  const next = (wanted || []).filter(n => new Date(n.schedule.at).getTime() > now)[0];
+  const lines = [];
+  let warn = false;
+  if (next) lines.push('التنبيه الجاي: ' + next.name + ' ' + fmtWhen(next.schedule.at) + (fmtDay(next.schedule.at) !== fmtDay(now) ? ' · ' + fmtDay(next.schedule.at) : ''));
+  if (perm && perm.display !== 'granted') { warn = true; lines.push('الإشعارات: مرفوضة من إعدادات الجهاز'); }
+  else if (perm) lines.push('الإشعارات: مسموحة');
+  if (!exact) { warn = true; lines.push('التنبيهات الدقيقة: مش مسموحة، فالتنبيه ممكن يتأخر'); }
+  else lines.push('التنبيهات الدقيقة: مسموحة');
+  if (!pending.length) { warn = true; lines.push('مفيش أي تنبيه مجدول على الجهاز'); }
+  else lines.push('مجدول على الجهاز: ' + pending.length + ' تنبيه');
+  renderSchedInfo(warn ? 'warn' : '', lines.join(' · '));
+}
+
 async function scheduleNative() {
+  const P = nativePlugins(); const LN = P && P.LocalNotifications;
+  if (!LN) return; // على المتصفح مفيش جدولة نظام
+  try {
+    if (!S.notify && !S.adhkarRem) {
+      const pending = (await LN.getPending()).notifications || [];
+      const drop = pending.filter(n => n.id !== TEST_ID);
+      if (drop.length) await LN.cancel({ notifications: drop.map(n => ({ id: n.id })) });
+      renderSchedInfo('', 'التنبيهات مقفولة، مفيش تنبيهات مجدولة.');
+      return;
+    }
+    let perm = await LN.checkPermissions(); if (perm.display !== 'granted') perm = await LN.requestPermissions();
+    if (perm.display !== 'granted') { renderSchedInfo('warn', 'إشعارات نور مرفوضة من إعدادات الجهاز، فمفيش تنبيه هيوصل.'); return; }
+    await ensureChannels(LN);
+    const wanted = wantedList(new Date());
+    if (!wanted.length) { renderSchedInfo('warn', 'مفيش تنبيهات جاهزة للجدولة.'); return; }
+    await reconcile(LN, wanted);
+    await showSchedState(LN, wanted);
+  } catch (e) { console.warn('native schedule', e); renderSchedInfo('warn', 'الجدولة فشلت: ' + ((e && e.message) || e)); }
+}
+
+// تنبيه تجربة بعد دقيقة، عشان يتأكد والتطبيق مقفول والشاشة مقفولة
+async function testNotification() {
   const P = nativePlugins(); const LN = P && P.LocalNotifications;
   if (!LN) return;
   try {
-    await LN.cancel({ notifications: (await LN.getPending()).notifications });
-    if (!S.notify && !S.adhkarRem) return;
-    let perm = await LN.checkPermissions(); if (perm.display !== 'granted') perm = await LN.requestPermissions(); if (perm.display !== 'granted') return;
-    await ensureChannel(LN);
-    const now = new Date(), list = []; let id = 1;
-    const DAYS = 30; // أندرويد وiOS بيقبلوا لحد 500 تنبيه مجدول: 30 يوم × 5 صلوات + تذكيرات الأذكار
-    for (let d = 0; d < DAYS; d++) {
-      const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d), { t, tz } = timesFor(day);
-      if (S.notify) for (const k of PRAYERS) {
-        const at = toInstant(day, t[k], tz); if (isNaN(at) || at <= now) continue;
-        list.push({ id: id++, title: 'حان الآن وقت صلاة ' + NAMES[k], body: 'حيّ على الصلاة · ' + place().name, channelId: 'noor-prayer', schedule: { at, allowWhileIdle: true } });
-      }
-      if (S.adhkarRem) for (const [nm, hour] of [['أذكار الصباح', t.fajr + 0.5], ['أذكار المساء', t.asr + 1]]) {
-        const at = toInstant(day, hour, tz); if (isNaN(at) || at <= now) continue;
-        list.push({ id: id++, title: 'وقت ' + nm, body: 'لا تنسَ وردك من ' + nm, channelId: 'noor-prayer', schedule: { at, allowWhileIdle: true } });
-      }
-    }
-    await LN.schedule({ notifications: list.slice(0, 400) });
-  } catch (e) { console.warn('native schedule', e); }
+    const ch = channelFor();
+    const at = new Date(Date.now() + 60000);
+    await LN.schedule({ notifications: [{ id: TEST_ID, title: 'تجربة تنبيه نور', body: 'لو التنبيه ده وصلك والتطبيق مقفول، الجدولة شغالة', channelId: ch.id, sound: ch.sound, schedule: { at, allowWhileIdle: true } }] });
+    renderSchedInfo('', 'التنبيه التجريبي اتجدول بعد دقيقة. اقفل الشاشة وسيبه.');
+  } catch (e) { renderSchedInfo('warn', 'التنبيه التجريبي فشل: ' + ((e && e.message) || e)); }
 }
+
+const exBtn = $('#exactBtn');
+if (exBtn) exBtn.onclick = async () => {
+  const P = nativePlugins(); const LN = P && P.LocalNotifications;
+  if (LN && LN.changeExactNotificationSetting) { try { await LN.changeExactNotificationSetting(); } catch (_) {} }
+  scheduleNative();
+};
+const testBtn = $('#testBtn');
+if (testBtn) { testBtn.onclick = testNotification; testBtn.hidden = !isNativeApp(); }
+const batBtn = $('#batteryBtn');
+if (batBtn) {
+  batBtn.onclick = async () => {
+    const P = nativePlugins(); const NS = P && P.NoorSystem;
+    if (NS && NS.openBatterySettings) { try { await NS.openBatterySettings(); } catch (_) {} }
+  };
+  batBtn.hidden = !(nativePlugins() && nativePlugins().NoorSystem); // أندرويد بس، الإضافة مش موجودة على iOS
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  const P = nativePlugins(); const LN = P && P.LocalNotifications;
+  if (LN && (S.notify || S.adhkarRem)) showSchedState(LN, wantedList(new Date()));
+});
 const _refresh = refresh; refresh = function () { _refresh(); scheduleNative(); };
 
-if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+// في التطبيق الأصلي الملفات محلية أصلًا، والـSW بيسيب نسخة قديمة من app.js بعد التحديث
+if (!isNativeApp() && 'serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
     .then(reg => { reg.update().catch(() => {}); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); }); })
     .catch(() => {});
