@@ -78,7 +78,10 @@ Object.defineProperty(navigator, 'share', { value: async d => { window.__shared.
   check('نفس المفتاح بالإنجليزي موجود', (await ev("NoorText.t('settings.pre10',null,'en')")).includes('before the adhan'));
 
   // ---- 2) الوضع الليلي
-  check('المظهر الافتراضي يتبع النظام', await ev("document.documentElement.dataset.theme") === 'system');
+  check('المظهر الافتراضي هو شكل التطبيق الحالي (نهاري مش أسود)', await ev("document.documentElement.dataset.theme") === 'day');
+  check('الخيارات التلاتة موجودة: حسب النظام/نهاري/ليلي', (await ev("[...document.querySelectorAll('#themeSel option')].map(o=>o.value).join(',')")) === 'system,day,night');
+  const bgDefault = await ev("getComputedStyle(document.body).backgroundImage");
+  check('الشكل الافتراضي مش أسود (زي التطبيق الحالي)', !/rgb\(0, 0, 0\)/.test(bgDefault));
   const bgDay = await ev("(()=>{document.documentElement.dataset.theme='day';return getComputedStyle(document.body).backgroundImage})()");
   const bgNight = await ev("(()=>{document.documentElement.dataset.theme='night';return getComputedStyle(document.body).backgroundImage})()");
   check('الوضع الليلي بيغيّر خلفية الشاشة فعلًا', bgDay !== bgNight && /rgb\(0, 0, 0\)/.test(bgNight));

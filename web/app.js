@@ -18,16 +18,16 @@ const store = {
 };
 const ADHANS = [['', 'نغمة قصيرة (بدون أذان)'], ['audio/adhan1.mp3', 'المؤذن ١'], ['audio/adhan2.mp3', 'المؤذن ٢'], ['audio/adhan3.mp3', 'المؤذن ٣ (أذان قصير)'], ['audio/adhan4.mp3', 'المؤذن ٤']];
 const IQAMA_DEFAULT = { fajr: 20, dhuhr: 10, asr: 10, maghrib: 5, isha: 10 };
-const S = Object.assign({ adhan: 'audio/adhan3.mp3', city: 0, geo: null, method: 'egypt', methodAuto: true, hanafi: false, h12: true, notify: false, sound: false, adhkarRem: false, pre10: false, pre20: false, iqama: false, theme: 'system', iqamaMin: null },
+const S = Object.assign({ adhan: 'audio/adhan3.mp3', city: 0, geo: null, method: 'egypt', methodAuto: true, hanafi: false, h12: true, notify: false, sound: false, adhkarRem: false, pre10: false, pre20: false, iqama: false, theme: 'day', iqamaMin: null },
   store.get('settings', {}));
 S.iqamaMin = Object.assign({}, IQAMA_DEFAULT, S.iqamaMin || {}); // إعدادات قديمة محفوظة قبل ما الإقامة توجد
 const save = () => store.set('settings', S);
 // نصوص الواجهة الجديدة من القاموس العربي/الإنجليزي (i18n.js)
 const T = (k, v) => (window.NoorText ? NoorText.t(k, v) : k);
 const iqamaMinutes = k => { const n = Number(S.iqamaMin && S.iqamaMin[k]); return Number.isFinite(n) && n >= 0 ? Math.min(90, Math.round(n)) : IQAMA_DEFAULT[k]; };
-// المظهر: يتبع النظام افتراضيًا، وفيه اختيار يدوي نهاري/ليلي
-const THEMES = ['system', 'day', 'night'];
-function applyTheme() { try { document.documentElement.dataset.theme = THEMES.includes(S.theme) ? S.theme : 'system'; } catch (_) {} }
+// المظهر: الافتراضي هو شكل التطبيق الحالي (نهاري)، والليلي اختياري، وفيه كمان اختيار يتبع النظام
+const THEMES = ['system', 'day', 'night'], DEFAULT_THEME = 'day';
+function applyTheme() { try { document.documentElement.dataset.theme = THEMES.includes(S.theme) ? S.theme : DEFAULT_THEME; } catch (_) {} }
 // رسالة قصيرة أسفل الشاشة بدل ما نسيب المستخدم من غير رد
 let toastT = null;
 function toast(msg, warn) {
@@ -221,7 +221,7 @@ function initSettings() {
   $('#notifyChk').checked = S.notify; $('#soundChk').checked = S.sound; $('#adhkarChk').checked = S.adhkarRem;
   // المظهر والتنبيهات الجديدة (نصوص من القاموس العربي/الإنجليزي)
   $('#themeSel').innerHTML = THEMES.map(k => `<option value="${k}">${T('theme.' + k)}</option>`).join('');
-  $('#themeSel').value = THEMES.includes(S.theme) ? S.theme : 'system';
+  $('#themeSel').value = THEMES.includes(S.theme) ? S.theme : DEFAULT_THEME;
   $('#themeLbl').textContent = T('settings.theme');
   $('#pre10Chk').checked = !!S.pre10; $('#pre10Lbl').textContent = T('settings.pre10');
   $('#pre20Chk').checked = !!S.pre20; $('#pre20Lbl').textContent = T('settings.pre20');
@@ -293,7 +293,7 @@ document.querySelectorAll('#iqamaMins input').forEach(inp => {
     inp.value = S.iqamaMin[inp.dataset.k]; save(); scheduleNative(); renderIqama();
   };
 });
-$('#themeSel').onchange = e => { S.theme = THEMES.includes(e.target.value) ? e.target.value : 'system'; applyTheme(); save(); };
+$('#themeSel').onchange = e => { S.theme = THEMES.includes(e.target.value) ? e.target.value : DEFAULT_THEME; applyTheme(); save(); };
 $('#shareTimesBtn').onclick = shareTodayTimes;
 function askPerm() {
   const n = $('#notifyNote');
