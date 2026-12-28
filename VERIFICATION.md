@@ -1,6 +1,6 @@
 # Source verification (25 Nov 2026)
 
-This is an automated comparison against independent reference sources, run by the build tooling. It is NOT a scholarly review (see "Not done").
+I compared the texts against independent sources with the scripts in `verification/`. This is not a scholarly review (see "Not done").
 
 ## Quran text (6236 ayahs, 114 surahs)
 - Text: alquran.cloud edition `quran-uthmani`. Ayah count per surah and total 6236 match.
@@ -16,12 +16,12 @@ This is an automated comparison against independent reference sources, run by th
 ## Adhkar (41 items)
 - Compared with the Hisn al-Muslim dataset github.com/rn0x/Adhkar-json: 36 of 41 match as exact text; the other 5 differ only by spelling (e.g. يئوده/يؤوده in Ayat al-Kursi) or because the reference merges the three surahs into one item. Script: `verification/verify_adhkar.py`.
 - Counts: two items use counts that differ from the reference (10x tahlil in the morning, 7x Hasbiya); both are reported narrations, grading of the Hasbiya addition (Abu Dawud, mawquf) is disputed among scholars.
-- The attribution line on each item (Bukhari, Muslim, ...) was written by the app author's tooling from memory and checked only where the reference dataset carries it. Needs a check against the hadith books.
+- I wrote the attribution line on each item (Bukhari, Muslim, ...) from memory; it is only checked where the reference dataset carries it, so it still needs a pass against the hadith books.
 
 ## Prayer times
 - Cairo, 25 Nov 2026 equals Dar al-Ifta's published times to the minute, except Dhuhr (11:43 vs 11:42). Other cities use the same formula but were checked only for plausibility. Test: `tests/prayer.test.js`.
 
-## Not done (needs a human)
+## Not done
 - Review by a qualified scholar or body (Al-Azhar / Dar al-Ifta) of the adhkar text, hadith grading, tafsir selection and the app's rulings.
 - Listening check of the four adhan recordings (wording, e.g. whether any includes the Fajr "الصلاة خير من النوم"), the app does not use a separate Fajr adhan.
 - Real-device tests (Android phone, iPhone), closed-app notification reliability, iOS build.
