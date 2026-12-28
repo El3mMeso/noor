@@ -64,6 +64,12 @@ const files = ['web/index.html', 'web/download.html', 'web/privacy.html', 'web/c
 const bad = files.filter(f => { const s = fs.readFileSync(path.join(__dirname, '..', f), 'utf8'); return /GPL-3\.0(?![-\w])/.test(s); });
 ok(bad.length === 0, 'الترخيص موحّد GPL-3.0-only (ملفات مخالفة: ' + (bad.join(', ') || 'لا شيء') + ')');
 
+// --- نسخ ملفات الحقوق داخل web/ (بتتشحن مع الموقع والتطبيق)
+const copies = ['LICENSE', 'NOTICE.md', 'CREDITS.md'];
+const drift = copies.filter(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8') !== read(f));
+ok(drift.length === 0, 'نسخ الحقوق داخل web/ مطابقة للأصل (مخالف: ' + (drift.join(', ') || 'لا شيء') + ')');
+ok(/SIL Open Font License/.test(fs.readFileSync(path.join(W, 'fonts', 'OFL.txt'), 'utf8')), 'ترخيص الخط OFL موجود مع الخط');
+
 // --- BOM
 const bom = [];
 (function walk(d) { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) walk(p); else { const b = fs.readFileSync(p); if (p.endsWith('.json') && b.includes(Buffer.from([0xEF, 0xBB, 0xBF]))) bom.push(path.relative(W, p)); } } })(path.join(W, 'data'));
