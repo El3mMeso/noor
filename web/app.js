@@ -1,5 +1,5 @@
 // إصدار التطبيق: يُحدَّث مع كل إصدار (انظر RELEASE.md) ويُقارَن بملف version.json على الموقع
-const APP_VERSION = '1.1.5', APP_VERSION_CODE = 8;
+const APP_VERSION = '1.1.6', APP_VERSION_CODE = 9;
 // المدينة، خط الطول/العرض، المنطقة الزمنية، وطريقة الحساب المعتمدة فيها
 const CITIES = [
   ['القاهرة', 30.0444, 31.2357, 'Africa/Cairo', 'egypt'], ['الإسكندرية', 31.2001, 29.9187, 'Africa/Cairo', 'egypt'],
