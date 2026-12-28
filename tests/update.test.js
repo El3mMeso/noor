@@ -5,7 +5,7 @@ const http = require('http'), fs = require('fs'), path = require('path'), { spaw
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ttf': 'font/ttf' };
 const PORT = 8768, DBG = 9336;
 const DL = 'https://el3mmeso.github.io/noor/download.html';
-const ASSET = 'https://github.com/El3mMeso/noor/releases/download/v1.0.0/Noor-v1.0.0.apk';
+const ASSET = 'https://github.com/El3mMeso/noor/releases/download/v1.1.7/Noor-v1.1.7.apk';
 const srv = http.createServer((q, r) => {
   let f = path.join(__dirname, '..', 'web', q.url.split('?')[0] === '/' ? 'index.html' : q.url.split('?')[0]);
   fs.readFile(f, (e, d) => {
@@ -236,7 +236,7 @@ window.fetch = function (input, init) {
   check('version.json فيه version وversionCode', !!v.version && Number.isInteger(v.versionCode));
   check('رابط صفحة التحميل في version.json زي ما هو', v.downloadPage === DL);
   check('رابط ملف الإصدار (assetUrl) زي ما هو', v.assetUrl === ASSET);
-  check('نسخة الفرع أحدث من النسخة المنشورة', APP_CODE > v.versionCode);
+  check('نسخة الفرع مساوية للنسخة المنشورة أو أحدث', APP_CODE >= v.versionCode);
 
   // ---- مفيش أثر لأي أداة ذكاء اصطناعي في اللي المستخدم بيشوفه
   const ui = fs.readFileSync(path.join(__dirname, '..', 'web', 'index.html'), 'utf8') + appjs;

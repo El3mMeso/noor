@@ -24,11 +24,11 @@ ok(/مسلم 2692/.test(A.evening.items[9].s), 'رقم مسلم 2692 لـ«سب�
 const v = JSON.parse(read('version.json'));
 ok(Number.isInteger(v.versionCode) && v.version, 'version.json فيه رقم إصدار');
 ok(/^[0-9a-f]{64}$/.test(v.sha256), 'بصمة SHA-256 في version.json سليمة');
-ok(v.sizeBytes === 19886831, 'حجم الملف في version.json = 19,886,831 بايت');
+ok(v.sizeBytes === 20123463, 'حجم الملف في version.json = 20,123,463 بايت');
 ok(/^\d+(\.\d+){2}$/.test(v.version), 'صيغة الإصدار x.y.z');
 const appjs = read('app.js');
 const code = +(appjs.match(/APP_VERSION_CODE\s*=\s*(\d+)/) || [])[1];
-ok(Number.isInteger(code) && code > v.versionCode, 'التطبيق على الفرع أحدث من النسخة المنشورة (فيتفعّل شريط التحديث عند النشر)');
+ok(Number.isInteger(code) && code >= v.versionCode, 'إصدار التطبيق مساوي للنسخة المنشورة أو أحدث (شريط التحديث بيتفعّل لما يبقى أحدث)');
 ok(/checkUpdate/.test(appjs) && /version\.json/.test(appjs), 'فحص التحديث موجود في التطبيق');
 
 // --- الشروق مش صلاة

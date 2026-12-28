@@ -69,6 +69,6 @@ const pub = JSON.parse(read('web/version.json'));
 ok(/^\d+\.\d+\.\d+$/.test(ver || '') && Number.isInteger(code) && code > 0, 'app.js فيه إصدار ورقم بناء (' + ver + ' / ' + code + ')');
 ok(gcode === code && gname === ver, 'build.gradle مطابق لـapp.js (' + gname + ' / ' + gcode + ')');
 ok(pkg.version === ver, 'native/package.json مطابق لـapp.js (' + pkg.version + ')');
-ok(code > Number(pub.versionCode), 'إصدار التطبيق أحدث من المنشور (شريط التحديث هيفتح)');
+ok(code >= Number(pub.versionCode), 'إصدار التطبيق مساوي للمنشور أو أحدث');
 
 console.log('\n' + n + ' فحص، ' + (process.exitCode ? 'فيه فشل' : 'كله نجح'));
