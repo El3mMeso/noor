@@ -46,6 +46,15 @@
                 android:resource="@xml/noor_widget_info" />
         </receiver>
 
+        <!-- نتيجة جلسة تثبيت التحديث: النظام بيرد عليها بعد ما المستخدم يأكد أو يلغي -->
+        <receiver
+            android:name=".NoorInstallReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.el3mmmesoo.noor.INSTALL_RESULT" />
+            </intent-filter>
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -60,6 +69,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- تحديث التطبيق من جوه نفسه: تنزيل ملف الإصدار وفتح شاشة تثبيت النظام -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <!-- أندرويد 12 و12L (API 31-32): USE_EXACT_ALARM مش موجود قبل 33، فلازم SCHEDULE_EXACT_ALARM
          وإذن المستخدم من شاشة «المنبهات والتذكيرات». أندرويد 13+ بياخد USE_EXACT_ALARM تلقائي. -->

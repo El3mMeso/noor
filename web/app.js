@@ -1,5 +1,5 @@
 // إصدار التطبيق: يُحدَّث مع كل إصدار (انظر RELEASE.md) ويُقارَن بملف version.json على الموقع
-const APP_VERSION = '1.1.4', APP_VERSION_CODE = 7;
+const APP_VERSION = '1.1.5', APP_VERSION_CODE = 8;
 // المدينة، خط الطول/العرض، المنطقة الزمنية، وطريقة الحساب المعتمدة فيها
 const CITIES = [
   ['القاهرة', 30.0444, 31.2357, 'Africa/Cairo', 'egypt'], ['الإسكندرية', 31.2001, 29.9187, 'Africa/Cairo', 'egypt'],
@@ -387,12 +387,28 @@ async function readVersionFile() {
   }
   return null;
 }
+let updateInfo = null; // آخر ملف نسخة اتقرأ: فيه رابط الملف وبصمته
+let updateBusy = false; // تنزيل شغال: مش بنبدأ تنزيل تاني فوقه
+// نص الزر بيمشي مع خطوات التحديث: تنزيل، تطابق، جاهز، تثبيت
+function updateBtnText(state, percent) {
+  const btn = $('#updateBtn');
+  if (!btn) return;
+  btn.dataset.state = state || '';
+  if (state === 'downloading') btn.textContent = percent > 0 ? T('update.downloading', { percent: String(percent) }) : T('update.downloadingNoSize');
+  else if (state === 'verifying') btn.textContent = T('update.verifying');
+  else if (state === 'ready') btn.textContent = T('update.ready');
+  else if (state === 'installing') btn.textContent = T('update.installing');
+  else if (state === 'permission') btn.textContent = T('update.permissionBtn');
+  else btn.textContent = T('update.download');
+}
 function showUpdateBar(v, preview) {
   const bar = $('#updateBar'), txt = $('#updateTxt');
   if (!bar || !txt) return false;
+  updateInfo = v || null;
   txt.textContent = T('update.available', { version: (v && v.version) || String(pubCode(v)) });
   bar.dataset.version = seenKey(v);
   if (preview) bar.dataset.preview = '1'; else delete bar.dataset.preview;
+  if (!updateBusy) updateBtnText('');
   bar.hidden = false;
   return true;
 }
@@ -414,7 +430,53 @@ async function openDownloadPage() {
   } catch (_) { /* الإضافة رفضت: بنكمل بالطرق التانية */ }
   try { window.location.href = DOWNLOAD_PAGE; } catch (_) {}
 }
-$('#updateBtn').onclick = e => { e.preventDefault(); openDownloadPage(); };
+// جوه التطبيق: بننزّل ملف الإصدار بنفسنا في كاش التطبيق، ونتحقق من بصمة SHA-256 اللي في ملف النسخة،
+// وبعدها بنفتح شاشة تثبيت النظام على الملف. أي خطوة تفشل بترجع لصفحة التحميل في المتصفح زي الأول.
+async function nativeUpdate() {
+  const p = nativePlugins(), v = updateInfo;
+  if (!p || !p.NoorUpdate || !v || !v.assetUrl || !v.sha256) return false;
+  if (updateBusy) return true;
+  updateBusy = true;
+  const handles = [];
+  try {
+    const perm = await p.NoorUpdate.canInstall();
+    if (!perm || perm.allowed !== true) {
+      try { await p.NoorUpdate.openInstallSettings(); } catch (_) { /* الجهاز مش عنده الشاشة */ }
+      updateBtnText('permission');
+      toast(T('update.permission'));
+      return true;
+    }
+    updateBtnText('downloading', 0);
+    try {
+      handles.push(await p.NoorUpdate.addListener('progress', d => updateBtnText('downloading', d && d.percent)));
+      handles.push(await p.NoorUpdate.addListener('state', d => { if (d && d.state) updateBtnText(d.state); }));
+      handles.push(await p.NoorUpdate.addListener('install', d => {
+        if (!d) return;
+        if (d.state === 'success') { updateBtnText(''); toast(T('update.installed')); }
+        else if (d.state === 'failed') updateBtnText('');
+      }));
+    } catch (_) { /* من غير مستمعين بنكمل: الحالة بترجع من نتيجة التنزيل */ }
+    const r = await p.NoorUpdate.download({ url: v.assetUrl, sha256: v.sha256, version: v.version });
+    if (!r || r.state !== 'ready') throw new Error('not ready');
+    updateBtnText('ready');
+    await p.NoorUpdate.install({ version: v.version });
+    updateBtnText('installing');
+    return true;
+  } catch (_) {
+    updateBtnText('');
+    toast(T('update.failed'), true);
+    await openDownloadPage();
+    return true;
+  } finally {
+    updateBusy = false;
+    for (const h of handles) { try { if (h && h.remove) await h.remove(); } catch (_) {} }
+  }
+}
+$('#updateBtn').onclick = async e => {
+  e.preventDefault();
+  if (await nativeUpdate()) return;
+  openDownloadPage();
+};
 $('#updateClose').onclick = () => {
   const bar = $('#updateBar');
   if (bar && bar.dataset.version && bar.dataset.preview !== '1') store.set(UPDATE_SEEN, bar.dataset.version);
@@ -422,7 +484,9 @@ $('#updateClose').onclick = () => {
 };
 // إعادة الفحص لما التطبيق يرجع للمقدمة، مش أول فتحة بس (من غير إزعاج: المقفول بيفضل مقفول)
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') checkUpdate();
+  if (document.visibilityState !== 'visible') return;
+  if (!updateBusy) updateBtnText('');
+  checkUpdate();
 });
 // الفوتر بيعرض نسخة التطبيق نفسه (APP_VERSION)، وملف version.json بيحرّك تنبيه التحديث بس
 $('#verLine').textContent = 'الإصدار ' + APP_VERSION;

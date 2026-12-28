@@ -48,6 +48,28 @@ window.Capacitor = {
     }
   }
 };
+// إضافة التحديث (NoorUpdate): بتظهر للصفحة بس لما __updOn = '1'، عشان الاختبارات القديمة تفضل زي ما هي
+window.__updLog = { download: [], install: [], settings: 0, listeners: {} };
+const __upd = {
+  canInstall: async () => ({ allowed: localStorage.getItem('__updPerm') !== '0' }),
+  openInstallSettings: async () => { window.__updLog.settings++; },
+  addListener: async (name, cb) => { (window.__updLog.listeners[name] = window.__updLog.listeners[name] || []).push(cb); return { remove: async () => {} }; },
+  download: async (o) => {
+    window.__updLog.download.push(o);
+    const fire = (n, d) => (window.__updLog.listeners[n] || []).forEach(cb => cb(d));
+    if (localStorage.getItem('__updMode') === 'hash') {
+      fire('progress', { percent: 100 });
+      const e = new Error('بصمة الملف مش مطابقة'); e.code = 'hash_mismatch'; throw e;
+    }
+    fire('progress', { percent: 45 });
+    fire('state', { state: 'verifying' });
+    return { state: 'ready', size: 19886831 };
+  },
+  install: async (o) => { window.__updLog.install.push(o); return { state: 'installer' }; }
+};
+Object.defineProperty(window.Capacitor.Plugins, 'NoorUpdate', {
+  get: function () { return localStorage.getItem('__updOn') === '1' ? __upd : undefined; }
+});
 window.__verCfg = () => { try { return JSON.parse(localStorage.getItem('__ver') || 'null'); } catch (e) { return null; } };
 const _fetch = window.fetch.bind(window);
 window.fetch = function (input, init) {
@@ -83,6 +105,7 @@ window.fetch = function (input, init) {
   const APP_VERSION = (appjs.match(/APP_VERSION\s*=\s*'([^']+)'/) || [])[1];
   const APP_CODE = +((appjs.match(/APP_VERSION_CODE\s*=\s*(\d+)/) || [])[1]);
   const setVer = async cfg => { await ev('localStorage.setItem("__ver", ' + JSON.stringify(JSON.stringify(cfg)) + ')'); await send('Page.reload'); await sleep(1000); };
+  const setFlag = async (k, v) => { await ev('localStorage.setItem(' + JSON.stringify(k) + ', ' + JSON.stringify(v) + ')'); await send('Page.reload'); await sleep(1000); };
 
   check('الصفحة تحمل بدون أخطاء JS', errs.length === 0);
   check('الشريط مخفي قبل ما الفحص يلاقي نسخة أحدث', (await ev("document.querySelector('#updateBar').hidden")) === true);
@@ -150,6 +173,63 @@ window.fetch = function (input, init) {
   check('زر التحقق من التحديث ظاهر في التطبيق', (await ev("document.querySelector('#updateCheckBtn').hidden")) === false);
   await ev("document.querySelector('#updateCheckBtn').click()"); await sleep(900);
   check('زر التحقق لما مفيش تحديث بيقول إنك على آخر نسخة', /آخر نسخة/.test(await ev("document.querySelector('#toast').textContent")));
+
+  // ---- جوه التطبيق: التنزيل والتحقق والتثبيت من غير ما يفتح المتصفح
+  const ASSET_URL = 'https://github.com/El3mMeso/noor/releases/download/v1.1.5/Noor-v1.1.5.apk';
+  const SHA = 'a'.repeat(64);
+  const UPD_PAYLOAD = { version: '1.1.5', versionCode: APP_CODE + 1, downloadPage: DL, assetUrl: ASSET_URL, sha256: SHA };
+  await setVer({ mode: 'ok', payload: UPD_PAYLOAD });
+  await ev("localStorage.removeItem('__updOn')");
+  await ev("localStorage.removeItem('__updMode')");
+  await ev("localStorage.removeItem('__updPerm')");
+  await send('Page.reload'); await sleep(1000);
+  check('من غير إضافة تحديث: الشريط ظاهر والزر بيفتح صفحة التحميل', (await ev("document.querySelector('#updateBar').hidden")) === false);
+  await ev("document.querySelector('#updateBtn').click()"); await sleep(400);
+  check('من غير إضافة تحديث: مفيش تنزيل جوه التطبيق', (await ev("window.__updLog.download.length")) === 0);
+  check('من غير إضافة تحديث: صفحة التحميل اتفتحت في المتصفح', (await ev("JSON.stringify(window.__log.opened)")) === JSON.stringify([DL]));
+
+  // الإضافة موجودة: التنزيل والتحقق والتثبيت
+  await setFlag('__updOn', '1');
+  check('مع الإضافة: الشريط لسه ظاهر', (await ev("document.querySelector('#updateBar').hidden")) === false);
+  await ev("window.__log.opened = []; window.__updLog.download = []; window.__updLog.install = []");
+  await ev("document.querySelector('#updateBtn').click()"); await sleep(600);
+  const dl = await ev("JSON.stringify(window.__updLog.download)");
+  check('الزر بينزّل الملف من assetUrl اللي في ملف النسخة', dl.indexOf(ASSET_URL) >= 0);
+  check('التنزيل بيبعت البصمة من ملف النسخة', dl.indexOf(SHA) >= 0);
+  check('التنزيل بيبعت رقم الإصدار', dl.indexOf('1.1.5') >= 0);
+  check('بعد التحقق بينادي التثبيت', (await ev("window.__updLog.install.length")) === 1);
+  check('بعد التنزيل مش بيفتح صفحة التحميل', (await ev("JSON.stringify(window.__log.opened)")) === '[]');
+  check('نص الزر بيوضّح إن التثبيت من شاشة النظام', /التثبيت/.test(await ev("document.querySelector('#updateBtn').textContent")));
+
+  // بصمة غلط: مفيش تثبيت، وبنرجع لصفحة التحميل
+  await ev("localStorage.setItem('__updMode', 'hash')"); await ev("localStorage.setItem('__updOn', '1')");
+  await send('Page.reload'); await sleep(1000);
+  await ev("window.__log.opened = []; window.__updLog.download = []; window.__updLog.install = []");
+  await ev("document.querySelector('#updateBtn').click()"); await sleep(600);
+  check('بصمة مش مطابقة: التثبيت مبيتفتحش', (await ev("window.__updLog.install.length")) === 0);
+  check('بصمة مش مطابقة: صفحة التحميل بتتفتح', (await ev("JSON.stringify(window.__log.opened)")) === JSON.stringify([DL]));
+  check('بصمة مش مطابقة: رسالة للمستخدم', (await ev("document.querySelector('#toast').hidden")) === false);
+  check('بصمة مش مطابقة: الزر رجع لنص التحميل', (await ev("document.querySelector('#updateBtn').textContent")) === (await ev("window.NoorText.t('update.download')")));
+
+  // من غير بصمة أو رابط ملف في ملف النسخة: بنرجع للصفحة على طول
+  await setVer({ mode: 'ok', payload: { version: '1.1.6', versionCode: APP_CODE + 2, downloadPage: DL } });
+  await ev("window.__log.opened = []; window.__updLog.download = []");
+  await ev("document.querySelector('#updateBtn').click()"); await sleep(400);
+  check('ملف نسخة من غير assetUrl: مفيش تنزيل', (await ev("window.__updLog.download.length")) === 0);
+  check('ملف نسخة من غير assetUrl: صفحة التحميل بتتفتح', (await ev("JSON.stringify(window.__log.opened)")) === JSON.stringify([DL]));
+
+  // صلاحية التثبيت مقفولة: بنفتح الإعداد ونقول للمستخدم يعمل إيه
+  await ev("localStorage.setItem('__updPerm', '0')");
+  await setVer({ mode: 'ok', payload: UPD_PAYLOAD });
+  await ev("window.__log.opened = []; window.__updLog.download = []; window.__updLog.settings = 0");
+  await ev("document.querySelector('#updateBtn').click()"); await sleep(400);
+  check('صلاحية مقفولة: إعدادات التثبيت بتتفتح', (await ev("window.__updLog.settings")) === 1);
+  check('صلاحية مقفولة: مفيش تنزيل', (await ev("window.__updLog.download.length")) === 0);
+  check('صلاحية مقفولة: نص الزر بيقول فعّل التثبيت', (await ev("document.querySelector('#updateBtn').textContent")) === (await ev("window.NoorText.t('update.permissionBtn')")));
+  check('صلاحية مقفولة: مفيش فتح لصفحة التحميل', (await ev("JSON.stringify(window.__log.opened)")) === '[]');
+  await ev("localStorage.removeItem('__updPerm')");
+  await ev("localStorage.removeItem('__updOn')");
+  await ev("localStorage.removeItem('__updMode')");
 
   // ---- ملف النسخة على القرص: الشكل والروابط زي ما هما
   const v = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'web', 'version.json'), 'utf8'));
