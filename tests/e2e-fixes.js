@@ -61,8 +61,9 @@ let results=[];const check=(n,c)=>{results.push([c?'PASS':'FAIL',n]);console.log
  check('صفحة الخصوصية بتقول إن التحليلات مش جوه التطبيق',await ev("document.body.innerText").then(t=>/جوه التطبيق مفيش أي تحليلات/.test(t)&&!/جوه تطبيق أندرويد/.test(t)));
  await send('Page.navigate',{url:'http://localhost:8766/download.html'});await sleep(800);
  const dt=await ev("document.body.innerText");
- check('صفحة التحميل فيها بصمة الملف الصح',/393b700cbb1db829ee8346e1d72a410922334689dca71f38014b28622fc3e4e4/.test(dt));
- check('صفحة التحميل فيها الإصدار والحجم وأقل أندرويد وبصمة الشهادة',/1\.0\.1/.test(dt)&&/19,886,831/.test(dt)&&/6\.0 \(API 23\)/.test(dt)&&/77:0B:31:43/.test(dt));
+ const pub=JSON.parse(fs.readFileSync(path.join(__dirname,'..','web','version.json'),'utf8'));
+ check('صفحة التحميل فيها بصمة الملف الصح',dt.includes(pub.sha256));
+ check('صفحة التحميل فيها الإصدار والحجم وأقل أندرويد وبصمة الشهادة',dt.includes(pub.version)&&dt.includes(Number(pub.sizeBytes).toLocaleString('en-US'))&&dt.includes(pub.minAndroid)&&dt.includes(pub.signingCertSha256.slice(0,11)));
  check('خطوات التثبيت مرقّمة بـcounter مش علامة RTL الافتراضية',await ev("(()=>{const r=[...document.styleSheets[0].cssRules];return r.some(x=>x.selectorText==='ol.steps li::before'&&/counter\\(s\\)/.test(x.style.content))&&r.some(x=>x.selectorText==='ol.steps'&&/counter-reset/.test(x.cssText))})()")===true);
  await shot('12-download');
  await send('Page.navigate',{url:'http://localhost:8766/index.html'});await sleep(900);
