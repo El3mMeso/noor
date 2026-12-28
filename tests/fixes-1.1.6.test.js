@@ -77,7 +77,8 @@ window.fetch = function (u, o) {
   await ev("localStorage.clear()"); await send('Page.reload'); await sleep(1500);
 
   check('الصفحة تحمل بدون أخطاء JS', errs.length === 0);
-  check('الإصدار 1.1.6 في الفوتر', /1\.1\.6/.test(await ev("document.querySelector('#verLine').textContent")));
+  const APP_VER = (fs.readFileSync(path.join(__dirname, '..', 'web', 'app.js'), 'utf8').match(/APP_VERSION = '([^']+)'/) || [])[1];
+  check('الإصدار الحالي في الفوتر', (await ev("document.querySelector('#verLine').textContent")) === 'الإصدار ' + APP_VER);
 
   // ---- 1) طريقة الحساب: دبي على الإمارات، ومفيش مدينة تانية اتغيرت
   const m = JSON.parse(await ev(`JSON.stringify({
