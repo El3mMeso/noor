@@ -229,9 +229,7 @@ $('#compassBtn').onclick = async () => {
   addEventListener('deviceorientationabsolute', o => { if (o.alpha != null) { heading = 360 - o.alpha; renderQibla(); } });
   addEventListener('deviceorientation', o => { if (o.webkitCompassHeading != null) { heading = o.webkitCompassHeading; renderQibla(); } });
 };
-// ---- تحديث التطبيق: نقرأ نسخة الموقع الصغيرة ونعرض شريط لو فيه أحدث
-// داخل التطبيق الصفحات محزومة محليًا، فملف version.json المحلي بيبقى نسخة قديمة؛
-// عشان كدا بنقرأ نسخة الموقع المنشور الأول (GitHub Pages بيسمح بـCORS)، وبعدها المحلي.
+// ---- تحديث التطبيق: نسخة الموقع المنشورة الأول، لأن نسخة version.json المحزومة جوه التطبيق بتبقى قديمة
 const VERSION_URLS = ['https://el3mmeso.github.io/noor/version.json', 'version.json'];
 async function checkUpdate() {
   for (const url of VERSION_URLS) {

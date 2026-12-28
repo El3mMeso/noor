@@ -17,30 +17,30 @@ let results=[];const check=(n,c)=>{results.push([c?'PASS':'FAIL',n]);console.log
  await send('Emulation.setTimezoneOverride',{timezoneId:'Africa/Cairo'});
  await send('Page.navigate',{url:'http://localhost:8766/index.html'});await sleep(1200);await ev("localStorage.clear()");await send('Page.reload');await sleep(1500);
 
- // 1) الشروق مش صلاة
+ // الشروق مش صلاة
  check('قائمة الصلوات القادمة بدون شروق',await ev("schedule(new Date()).every(x=>x.k!=='sunrise')")===true);
  check('الشروق مش ظاهر كـ«الصلاة القادمة»',await ev("document.querySelector('#nextName').textContent")!=='الشروق');
  check('الشروق لسه ظاهر في جدول الأوقات',await ev("!!document.querySelector('#times li[data-k=sunrise]')")===true);
- // 6) لندن صيفًا
+ // لندن صيفًا
  check('لندن 21 يونيو: مفيش --:-- (قاعدة سُبع الليل)',await ev("(()=>{const r=Prayer.compute(new Date(2026,5,21),51.5074,-0.1278,1,{method:'mwl'});return !isNaN(r.fajr)&&!isNaN(r.isha)&&r.highLat})()")===true);
- // 29) الطريقة تتبع المدينة
+ // الطريقة تتبع المدينة
  await ev("(()=>{const s=document.querySelector('#citySel');s.value='5';s.dispatchEvent(new Event('change'))})()");await sleep(200);
  check('اختيار مكة بيغيّر الطريقة لأم القرى',await ev("S.method")==='makkah');
  check('مكة: العشاء 90 دقيقة بعد المغرب',await ev("(()=>{const {t}=timesFor(new Date());return Math.round((t.isha-t.maghrib)*60)})()")===90);
  check('مفيش دقيقة مخفية في الظهر',await ev("(()=>{const {t}=timesFor(new Date());const r=Prayer.compute(new Date(),21.4225,39.8262,3,{method:'makkah'});return Math.abs(t.dhuhr-r.dhuhr)<1e-9})()")===true);
  await ev("(()=>{const s=document.querySelector('#citySel');s.value='0';s.dispatchEvent(new Event('change'))})()");await sleep(200);
- // 23) أيقونات
+ // أيقونات
  check('كل تاب عنده أيقونة SVG',await ev("[...document.querySelectorAll('nav button')].every(b=>b.querySelector('svg'))")===true);
  check('الكعبة أيقونة مش مربع أسود',await ev("!!document.querySelector('.kaaba svg')")===true);
- // 17) الموقع
+ // الموقع
  await ev("saveGeo({coords:{latitude:30.04441234,longitude:31.23571234}})");await sleep(200);
  check('الموقع متخزن مقرَّب لخانتين',await ev("S.geo.lat===30.04&&S.geo.lon===31.24")===true);
  check('الموقع معاه وقت حفظ',await ev("typeof S.geo.at==='number'&&Date.now()-S.geo.at<60000")===true);
  await ev("document.querySelector('#geoClear').click()");await sleep(200);
  check('زر مسح الموقع شغال',await ev("S.geo===null")===true);
- // 28) يوم الأذكار محلي
+ // يوم الأذكار محلي
  check('مفتاح يوم الأذكار محلي مش UTC',await ev("todayKey()===new Date().toLocaleDateString('en-CA')")===true);
- // 26) روابط الأقسام وزر الرجوع
+ // روابط الأقسام وزر الرجوع
  await ev("document.querySelector('[data-tab=adhkar]').click()");await sleep(200);
  check('رابط القسم في العنوان',await ev("location.hash")==='#adhkar');
  await ev("history.back()");await sleep(400);
@@ -48,15 +48,15 @@ let results=[];const check=(n,c)=>{results.push([c?'PASS':'FAIL',n]);console.log
  // شريط التحديث
  check('شريط التحديث بيظهر لو النسخة أحدث',await ev("(async()=>{const of=window.fetch;window.fetch=async()=>({ok:true,json:async()=>({version:'9.9.9',versionCode:99,downloadPage:'download.html'})});await checkUpdate();window.fetch=of;return !document.querySelector('#updateBar').hidden})()")===true);
  await shot('10-update-bar');
- // 30) البحث بالأرقام العربية
+ // البحث بالأرقام العربية
  await ev("(()=>{document.querySelector('[data-tab=quran]').click();const el=document.querySelector('#qSearch');el.value='١١٢';el.dispatchEvent(new Event('input',{bubbles:true}));return true})()");await sleep(300);
  const srchCount=await ev("document.querySelectorAll('#surahList li').length");console.log('   search count =',srchCount,'value=',await ev("document.querySelector('#qSearch').value"));
  check('البحث بالأرقام العربية ١١٢ يلاقي سورة واحدة',srchCount===1);
  await ev("(()=>{const el=document.querySelector('#qSearch');el.value='';el.dispatchEvent(new Event('input',{bubbles:true}));return true})()");
- // 4) أوفلاين: رسالة + إعادة محاولة
+ // أوفلاين: رسالة + إعادة محاولة
  check('سورة مش محمّلة أوفلاين: رسالة وزر إعادة محاولة',await ev("(async()=>{const of=window.fetch;window.fetch=async()=>{throw new Error('offline')};await openSurah(50);window.fetch=of;const m=document.querySelector('#qMsg');return !m.hidden&&/مش قادر/.test(m.textContent)&&!!m.querySelector('button')})()")===true);
  await shot('11-offline-message');
- // 15/26/27) صفحات الخصوصية والتغييرات والتحميل
+ // صفحات الخصوصية والتغييرات والتحميل
  await send('Page.navigate',{url:'http://localhost:8766/privacy.html'});await sleep(700);
  check('صفحة الخصوصية بتقول إن التحليلات جوه التطبيق',await ev("document.body.innerText").then(t=>/جوه تطبيق أندرويد/.test(t)));
  await send('Page.navigate',{url:'http://localhost:8766/download.html'});await sleep(800);

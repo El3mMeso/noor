@@ -7,8 +7,7 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import com.getcapacitor.BridgeActivity;
 
-// الصلاحيات: الموقع بيُطلب وقت الحاجة فقط (زر «استخدام موقعي الحالي» في الواجهة)،
-// والتنبيهات بتُدار من إضافة LocalNotifications.
+// الموقع بيتطلب وقت الحاجة بس؛ التنبيهات بتُدار من إضافة LocalNotifications.
 public class MainActivity extends BridgeActivity {
     private static final int LOCATION_REQUEST = 4001;
 
