@@ -26,7 +26,7 @@ let results=[];const check=(n,c)=>{results.push([c?'PASS':'FAIL',n]);console.log
  // الطريقة تتبع المدينة
  await ev("(()=>{const s=document.querySelector('#citySel');s.value='5';s.dispatchEvent(new Event('change'))})()");await sleep(200);
  check('اختيار مكة بيغيّر الطريقة لأم القرى',await ev("S.method")==='makkah');
- check('مكة: العشاء 90 دقيقة بعد المغرب',await ev("(()=>{const {t}=timesFor(new Date());return Math.round((t.isha-t.maghrib)*60)})()")===90);
+ check('مكة: العشاء 90 دقيقة بعد المغرب في يوم مش رمضان',await ev("(()=>{const {t}=timesFor(new Date(2027,0,15,12));return Math.round((t.isha-t.maghrib)*60)})()")===90);
  check('مفيش دقيقة مخفية في الظهر',await ev("(()=>{const {t}=timesFor(new Date());const r=Prayer.compute(new Date(),21.4225,39.8262,3,{method:'makkah'});return Math.abs(t.dhuhr-r.dhuhr)<1e-9})()")===true);
  await ev("(()=>{const s=document.querySelector('#citySel');s.value='0';s.dispatchEvent(new Event('change'))})()");await sleep(200);
  // أيقونات

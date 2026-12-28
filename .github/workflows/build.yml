@@ -30,6 +30,7 @@ jobs:
           node tests/features-b.test.js
           node tests/update.test.js
           node tests/fixes-1.1.6.test.js
+          node tests/umalqura.test.js
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: e2e-screenshots, path: screenshots/, if-no-files-found: ignore }
