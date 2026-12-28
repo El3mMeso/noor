@@ -58,7 +58,7 @@ let results=[];const check=(n,c)=>{results.push([c?'PASS':'FAIL',n]);console.log
  await shot('11-offline-message');
  // صفحات الخصوصية والتغييرات والتحميل
  await send('Page.navigate',{url:'http://localhost:8766/privacy.html'});await sleep(700);
- check('صفحة الخصوصية بتقول إن التحليلات جوه التطبيق',await ev("document.body.innerText").then(t=>/جوه تطبيق أندرويد/.test(t)));
+ check('صفحة الخصوصية بتقول إن التحليلات مش جوه التطبيق',await ev("document.body.innerText").then(t=>/جوه التطبيق مفيش أي تحليلات/.test(t)&&!/جوه تطبيق أندرويد/.test(t)));
  await send('Page.navigate',{url:'http://localhost:8766/download.html'});await sleep(800);
  const dt=await ev("document.body.innerText");
  check('صفحة التحميل فيها بصمة الملف الصح',/393b700cbb1db829ee8346e1d72a410922334689dca71f38014b28622fc3e4e4/.test(dt));
