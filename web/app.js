@@ -40,10 +40,12 @@ window.noorToast = toast;
 const GEO_TTL = 30 * 24 * 3600 * 1000; // الموقع المحفوظ ينتهي بعد 30 يوم
 
 // طريقة الحساب الافتراضية حسب المكان
+// الترتيب مهم: صندوق الإمارات قبل صندوق مكة، لأن دبي (٢٥.٢، ٥٥.٣) جوّه الاتنين.
+// الحد الغربي ٥١.٦ عشان الدوحة (٥١.٥٣) تفضل على أم القرى زي الأول.
 function methodFor(lat, lon) {
+  if (lat > 22 && lat < 27 && lon > 51.6 && lon < 57) return 'dubai';
   if (lat > 22 && lat < 32 && lon > 24 && lon < 37) return 'egypt';
   if (lat > 15 && lat < 33 && lon > 34 && lon < 56) return 'makkah';
-  if (lat > 22 && lat < 27 && lon > 51 && lon < 57) return 'dubai';
   return 'mwl';
 }
 function savedGeo() {
@@ -67,22 +69,62 @@ function tzOffset(tz, date) {
   const asUTC = Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute'));
   return Math.round((asUTC - Math.floor(noon.getTime() / 60000) * 60000) / 36e5 * 4) / 4;
 }
-function timesFor(date) {
-  const p = place(), tz = tzOffset(p.tz, date);
-  return { p, tz, t: Prayer.compute(date, p.lat, p.lon, tz, { method: S.method, hanafi: S.hanafi }) };
+// تاريخ اليوم في منطقة المدينة نفسها، مش تاريخ الجهاز (بنحطه ١٢ الظهر عشان ما يتزحلقش يوم)
+function cityDate(tz, now) {
+  const d = now || new Date();
+  if (tz) {
+    try {
+      const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(d);
+      const g = t => +parts.find(p => p.type === t).value;
+      return new Date(g('year'), g('month') - 1, g('day'), 12);
+    } catch (_) { /* منطقة مش معروفة: بنرجع لتاريخ الجهاز */ }
+  }
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12);
 }
-// يحول وقتًا عشريًا في منطقة المدينة إلى لحظة مطلقة (Date)
-function toInstant(date, hour, tz) {
-  return new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) + (hour - tz) * 36e5);
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12);
+// فرق التوقيت عند لحظة معينة، مش عند الظهر: في يوم تغيير التوقيت الصيفي الصلوات مش كلها على نفس الفرق
+function offsetAt(tz, ms) {
+  if (!tz) return -new Date(ms).getTimezoneOffset() / 60;
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(new Date(ms));
+    const g = t => +parts.find(p => p.type === t).value;
+    const asUTC = Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute'), g('second'));
+    return (asUTC - Math.floor(ms / 1000) * 1000) / 36e5;
+  } catch (_) { return -new Date(ms).getTimezoneOffset() / 60; }
+}
+function timesFor(date) {
+  const p = place(), day = cityDate(p.tz, date), tz = tzOffset(p.tz, day);
+  const t = Prayer.compute(day, p.lat, p.lon, tz, { method: S.method, hanafi: S.hanafi });
+  // كل وقت بياخد فارق التوقيت بتاعه هو، مش فارق الظهر (ومنطقة الجهاز كمان لو مفيش مدينة)
+  for (const k in t) {
+    if (typeof t[k] !== 'number' || !isFinite(t[k])) continue;
+    const off = offsetAt(p.tz, toInstant(day, t[k], p.tz).getTime());
+    if (Math.abs(off - tz) > 1e-9) t[k] = ((t[k] + off - tz) % 24 + 24) % 24;
+  }
+  return { p, tz, day, t };
+}
+// يحول وقتًا عشريًا (بتوقيت المدينة) في يوم المدينة إلى لحظة مطلقة (Date).
+// tz هنا اسم المنطقة، والفارق بيتحسب عند اللحظة نفسها مش مرة واحدة.
+function toInstant(day, hour, tz) {
+  if (typeof hour !== 'number' || !isFinite(hour)) return new Date(NaN);
+  const base = Date.UTC(day.getFullYear(), day.getMonth(), day.getDate());
+  let ms = base + hour * 36e5;
+  // لو مفيش مدينة (موقع حالي) offsetAt بيرجع فارق منطقة الجهاز
+  for (let i = 0; i < 3; i++) {
+    const next = base + (hour - offsetAt(tz, ms)) * 36e5;
+    if (Math.abs(next - ms) < 500) return new Date(next);
+    ms = next;
+  }
+  return new Date(ms);
 }
 const ORDER = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 const PRAYERS = ORDER.filter(k => k !== 'sunrise'); // الشروق مش صلاة ومش داخل العد التنازلي
 function schedule(now) {
-  const out = [];
+  const out = [], today = cityDate(place().tz, now);
   for (const off of [-1, 0, 1]) {
-    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + off);
-    const { t, tz } = timesFor(d);
-    for (const k of PRAYERS) { const at = toInstant(d, t[k], tz); if (!isNaN(at)) out.push({ k, at }); }
+    const d = addDays(today, off);
+    const { t, p } = timesFor(d);
+    for (const k of PRAYERS) { const at = toInstant(d, t[k], p.tz); if (!isNaN(at)) out.push({ k, at }); }
   }
   return out.sort((a, b) => a.at - b.at);
 }
@@ -110,7 +152,7 @@ function tick() {
 const hijriText = d => new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
 const gregText = d => new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(d);
 function renderDates() {
-  const d = new Date();
+  const d = cityDate(place().tz, new Date());
   $('#hijri').textContent = hijriText(d);
   $('#greg').textContent = gregText(d);
 }
@@ -190,17 +232,17 @@ function checkAlerts() {
     }
   }
   if (S.adhkarRem) {
-    const { t, tz } = timesFor(now);
-    const pts = [['morning', toInstant(now, t.fajr, tz).getTime() + 30 * 60e3, 'أذكار الصباح'], ['evening', toInstant(now, t.asr, tz).getTime() + 60 * 60e3, 'أذكار المساء']];
+    const { t, p, day } = timesFor(now);
+    const pts = [['morning', toInstant(day, t.fajr, p.tz).getTime() + 30 * 60e3, 'أذكار الصباح'], ['evening', toInstant(day, t.asr, p.tz).getTime() + 60 * 60e3, 'أذكار المساء']];
     for (const [c, at, nm] of pts) { const id = c + todayKey(); if (now >= at && now - at < 90e3 && !fired.has(id)) { fired.add(id); notify('وقت ' + nm, 'لا تنسَ وردك من ' + nm); } }
   }
 }
 // ---- عدّاد الإقامة: بعد دخول وقت الصلاة، لحد ما تخلص دقايق الإقامة المختارة
 function iqamaState(now) {
   if (!S.iqama) return null;
-  const { t, tz } = timesFor(now), ms = now.getTime();
+  const { t, p, day } = timesFor(now), ms = now.getTime();
   for (const k of PRAYERS) {
-    const at = toInstant(now, t[k], tz); if (isNaN(at)) continue;
+    const at = toInstant(day, t[k], p.tz); if (isNaN(at)) continue;
     const mins = iqamaMinutes(k), end = at.getTime() + mins * 60e3;
     if (ms >= at.getTime() && ms < end) return { k, mins, left: Math.floor((end - ms) / 1000) };
   }
@@ -560,12 +602,12 @@ const fmtDay = v => { try { return new Intl.DateTimeFormat('ar-EG-u-nu-latn', { 
 
 // كل التنبيهات المطلوبة دلوقتي، بمعرّفات ثابتة
 function wantedList(now) {
-  const ch = channelFor(), list = [];
+  const ch = channelFor(), list = [], today = cityDate(place().tz, now);
   for (let d = 0; d < DAYS; d++) {
-    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d), { t, tz } = timesFor(day);
+    const day = addDays(today, d), { t, p } = timesFor(day);
     for (const k of PRAYERS) {
       const slot = PRAYER_SLOT[k];
-      const at = toInstant(day, t[k], tz);
+      const at = toInstant(day, t[k], p.tz);
       if (isNaN(at) || at <= now) continue;
       if (S.notify) list.push({ id: nid(d, slot), kind: 'prayer', name: NAMES[k], title: 'حان الآن وقت صلاة ' + NAMES[k], body: 'حيّ على الصلاة · ' + place().name, channelId: ch.id, sound: ch.sound, schedule: { at, allowWhileIdle: true } });
       // تنبيه قبل الأذان: أهمية أقل، وبيتقفل لوحده مع التنبيه اللي بعده (autoCancel)
@@ -577,12 +619,12 @@ function wantedList(now) {
     // تنبيه الإقامة: لحظة الأذان + الدقايق المختارة لكل صلاة، بنفس معرّفات اليوم/الخانة
     if (S.iqama) for (const k of PRAYERS) {
       const slot = PRAYER_SLOT[k];
-      const mins = iqamaMinutes(k), at = new Date(toInstant(day, t[k], tz).getTime() + mins * 60000);
+      const mins = iqamaMinutes(k), at = new Date(toInstant(day, t[k], p.tz).getTime() + mins * 60000);
       if (isNaN(at) || at <= now) continue;
       list.push({ id: nid(d, IQAMA_SLOT_BASE + slot), kind: 'iqama', name: 'إقامة ' + NAMES[k], title: T('iqama.title', { minutes: mins }), body: T('iqama.body', { prayer: NAMES[k], city: place().name }), channelId: IQAMA_CHANNEL, sound: ALERT_SOUND, schedule: { at, allowWhileIdle: true } });
     }
     if (S.adhkarRem) for (const [slot, nm, hour] of [[11, 'أذكار الصباح', t.fajr + 0.5], [12, 'أذكار المساء', t.asr + 1]]) {
-      const at = toInstant(day, hour, tz); if (isNaN(at) || at <= now) continue;
+      const at = toInstant(day, hour, p.tz); if (isNaN(at) || at <= now) continue;
       list.push({ id: nid(d, slot), kind: 'adhkar', name: nm, title: 'وقت ' + nm, body: 'لا تنسَ وردك من ' + nm, channelId: ch.id, sound: ch.sound, schedule: { at, allowWhileIdle: true } });
     }
   }
@@ -687,11 +729,11 @@ document.addEventListener('visibilitychange', () => {
 // والويدجت بيقرأه ويحدّث نفسه من غير ما التطبيق يتفتح. مفيش أي إرسال لأي سيرفر.
 const WIDGET_DAYS = 7;
 function widgetPayload() {
-  const now = new Date(), items = [];
+  const now = new Date(), items = [], today = cityDate(place().tz, now);
   for (let d = 0; d < WIDGET_DAYS; d++) {
-    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d), { t, tz } = timesFor(day);
+    const day = addDays(today, d), { t, p } = timesFor(day);
     for (const k of PRAYERS) {
-      const at = toInstant(day, t[k], tz);
+      const at = toInstant(day, t[k], p.tz);
       if (isNaN(at) || at.getTime() <= now.getTime()) continue;
       items.push({ k, name: NAMES[k], at: at.getTime(), label: Prayer.fmt(t[k], S.h12) });
     }
