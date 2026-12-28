@@ -13,15 +13,17 @@
 | Adhan 3 (also bundled at `res/raw/adhan3.mp3`) | Wikimedia Commons "File:The Adhan - Muslim Call to Prayer - Aaqib Azeez.mp3" | CC BY-SA 4.0 |
 | Adhan 4 (also bundled at `res/raw/adhan4.mp3`) | Wikimedia Commons "File:Islamic call to worship.oga" | CC BY-SA 4.0 |
 | Short notification tone (bundled at `res/raw/noor_tone.mp3`) | Generated for Noor with ffmpeg (three sine notes) | Own work, no third-party rights |
-| Font Amiri Quran | https://github.com/google/fonts/tree/main/ofl/amiriquran | SIL OFL 1.1 |
+
+| Font Amiri Quran | https://github.com/google/fonts/tree/main/ofl/amiriquran · Copyright 2010-2022 The Amiri Quran Project Authors (https://github.com/aliftype/amiri) | SIL OFL 1.1. The licence text ships with the font at `web/fonts/OFL.txt` |
 | Adhkar wording check | https://github.com/rn0x/Adhkar-json (Hisn al-Muslim data) used only as a comparison reference | n/a |
 
-Adhan files were re-encoded to MP3 128 kbps from the Commons originals (sources are 49 to 134 kbps; re-encoding does not raise quality). File pages on commons.wikimedia.org hold the full author and licence details. The adhan reciters are not named on those pages.
+Adhan files were re-encoded to MP3 128 kbps from the Commons originals (49 to 134 kbps). File pages on commons.wikimedia.org hold the full author and licence details; the reciters are not named there.
 
 ## خط المصحف العثماني (اختياري في القارئ)
-
 - **KFGQPC HAFS Uthmanic Script Regular** (UthmanicHafs.ttf, الإصدار 2.2) — مجمع الملك فهد لطباعة المصحف الشريف (King Fahd Glorious Quran Printing Complex)، المدينة المنورة.
 - الترخيص: اتفاقية المستخدم المدمجة في ملف الخط نفسه. تسمح بالاستخدام والنسخ والتوزيع مجانًا، وتمنع البيع والتعديل أو الاشتقاق. الملف بيتحزم **زي ما هو من غير أي تعديل** جوه تطبيق مجاني بدون مقابل (GPL-3.0-only، بدون إعلانات)، وده المسموح في الترخيص.
 - النص الكامل للترخيص في `web/fonts/KFGQPC-LICENSE.txt` مع بصمة SHA-256 للملف.
 - المصدر: http://fonts.qurancomplex.gov.sa/
 - الاستخدام: عرض نص القرآن في القارئ لما المستخدم يختار الخط ده. الافتراضي يفضل خط التطبيق الحالي.
+
+This file, `LICENSE` and `NOTICE.md` are also served with the site and copied into the app, so the terms travel with the download. The copies under `web/` are identical to the ones in the repository root; `tests/data.test.js` checks that.

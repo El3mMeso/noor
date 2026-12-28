@@ -1,11 +1,12 @@
 const http=require('http'),fs=require('fs'),path=require('path'),{spawn}=require('child_process');
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml'};
 const srv=http.createServer((q,r)=>{let f=path.join(__dirname,'..','web',q.url.split('?')[0]==='/'?'index.html':q.url.split('?')[0]);fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);r.end();}else{r.writeHead(200,{'content-type':(types[path.extname(f)]||'text/plain')+'; charset=utf-8'});r.end(d);}})}).listen(8765);
-const chrome=spawn('google-chrome',['--headless=new','--no-sandbox','--disable-gpu','--remote-debugging-port=9333','--user-data-dir='+require('os').tmpdir()+'/cprof-9333-'+process.pid,'--lang=ar','about:blank'],{stdio:'ignore'});
+const chrome=spawn('google-chrome',['--headless=new','--no-sandbox','--disable-gpu','--disable-dev-shm-usage','--no-first-run','--no-default-browser-check','--remote-debugging-port=9333','--user-data-dir='+require('os').tmpdir()+'/cprof-9333-'+process.pid,'--lang=ar','about:blank'],{stdio:'ignore'});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let results=[];const check=(n,c)=>{results.push([c?'PASS':'FAIL',n]);console.log(c?'✓':'✗',n)};
 (async()=>{
- let tgt;for(let i=0;i<40;i++){try{tgt=(await (await fetch('http://127.0.0.1:9333/json')).json()).find(t=>t.type==='page');if(tgt)break}catch{}await sleep(250)}
+ let tgt;for(let i=0;i<120;i++){try{tgt=(await (await fetch('http://127.0.0.1:9333/json')).json()).find(t=>t.type==='page');if(tgt)break}catch{}await sleep(250)}
+ if(!tgt){console.error('✗ متصفح Chrome مبدأش على المنفذ 9333');chrome.kill();srv.close();process.exit(1);}
  const ws=new WebSocket(tgt.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);
  let id=0,pend={},errs=[];ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id&&pend[d.id]){pend[d.id](d);delete pend[d.id]}else if(d.method==='Runtime.exceptionThrown')errs.push(d.params.exceptionDetails.exception?.description||'exc')};
  const send=(method,params={})=>new Promise(r=>{pend[++id]=r;ws.send(JSON.stringify({id,method,params}))});
