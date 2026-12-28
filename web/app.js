@@ -554,6 +554,8 @@ const CHANNELS = ['noor-prayer-tone', 'noor-prayer-adhan1', 'noor-prayer-adhan2'
 const RAW_SOUND = ['noor_tone', 'adhan1', 'adhan2', 'adhan3', 'adhan4']; // نفس ترتيب ADHANS، والملفات في res/raw
 const SOON_CHANNEL = 'noor-prayer-soon'; // تنبيه قبل الأذان: أهمية 3 (من غير هيدز-أب) وصوت قصير
 const IQAMA_CHANNEL = 'noor-iqama'; // عدّاد الإقامة: قناة لوحدها بصوت نغمة قصيرة
+// تذكير الأذكار كان بياخد قناة الصلاة، فذكر الصباح كان بيشتغل بصوت أذان كامل. قناة لوحده بنغمة قصيرة.
+const ADHKAR_CHANNEL = 'noor-adhkar';
 const ALERT_SOUND = 'noor_tone';
 const TEST_ID = 999; // تنبيه التجربة، مش جزء من الجدول فمش بيتلغى مع إعادة المطابقة
 const adhanIndex = () => { const i = ADHANS.findIndex(a => a[0] === (S.adhan || '')); return i > 0 ? i : 0; };
@@ -561,7 +563,12 @@ const adhanIndex = () => { const i = ADHANS.findIndex(a => a[0] === (S.adhan || 
 const channelFor = () => { const i = S.sound ? adhanIndex() : 0; return { id: CHANNELS[i], sound: RAW_SOUND[i] }; };
 // معرّف ثابت لكل خانة: يوم × 12 + خانة، فإعادة المطابقة بتعرف التنبيه نفسه مهما اتغيّر ترتيبه
 // الخانات: ١-٥ الصلوات، ٦-١٠ ما قبل الأذان، ١١-١٢ الأذكار، ١٣-١٧ الإقامة (خانة لكل صلاة)
-const DAYS = 30, SLOTS = 18;
+// أفق الجدولة: أندرويد ماعندوش حد لعدد التنبيهات المجدولة، وآيفون بيحتفظ بـ64 بس.
+// أفق ٣٠ يوم (لحد ١٧ تنبيه في اليوم) بيتقص عند ٦٤ على آيفون والباقي بيضيع من غير ما حد يعرف،
+// فبنقص الأفق على آيفون لـ٣ أيام (٥١ تنبيه كحد أقصى) ونسيبه ٣٠ يوم على أندرويد.
+const DAYS = 30, DAYS_IOS = 3, SLOTS = 18;
+const isIOS = () => !!(window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform() === 'ios');
+const horizonDays = () => (isIOS() ? DAYS_IOS : DAYS);
 const PRAYER_SLOT = { fajr: 1, dhuhr: 2, asr: 3, maghrib: 4, isha: 5 };
 const IQAMA_SLOT_BASE = 12; // ١٢ + رقم الصلاة (١-٥) = ١٣-١٧
 const nid = (d, slot) => d * SLOTS + slot;
@@ -580,6 +587,7 @@ async function ensureChannels(LN) {
   await make(SOON_CHANNEL, 'تنبيه قبل الأذان', 3, 'noor_tone', 'تنبيه قبل وقت الصلاة بدقايق');
   if (S.iqama) await make(IQAMA_CHANNEL, 'عدّاد الإقامة', 4, ALERT_SOUND, 'تنبيه عند انتهاء وقت الإقامة بعد الأذان');
   else if (LN.deleteChannel) { try { await LN.deleteChannel({ id: IQAMA_CHANNEL }); } catch (_) {} }
+  if (S.adhkarRem) await make(ADHKAR_CHANNEL, 'تذكير الأذكار', 3, ALERT_SOUND, 'تنبيه بأذكار الصباح والمساء');
   if (LN.deleteChannel) {
     const prev = store.get('channel', null), kill = [];
     if (!legacyChannelChecked) { kill.push(LEGACY_CHANNEL); legacyChannelChecked = true; } // محاولة واحدة كل تشغيل
@@ -603,7 +611,7 @@ const fmtDay = v => { try { return new Intl.DateTimeFormat('ar-EG-u-nu-latn', { 
 // كل التنبيهات المطلوبة دلوقتي، بمعرّفات ثابتة
 function wantedList(now) {
   const ch = channelFor(), list = [], today = cityDate(place().tz, now);
-  for (let d = 0; d < DAYS; d++) {
+  for (let d = 0; d < horizonDays(); d++) {
     const day = addDays(today, d), { t, p } = timesFor(day);
     for (const k of PRAYERS) {
       const slot = PRAYER_SLOT[k];
@@ -625,7 +633,7 @@ function wantedList(now) {
     }
     if (S.adhkarRem) for (const [slot, nm, hour] of [[11, 'أذكار الصباح', t.fajr + 0.5], [12, 'أذكار المساء', t.asr + 1]]) {
       const at = toInstant(day, hour, p.tz); if (isNaN(at) || at <= now) continue;
-      list.push({ id: nid(d, slot), kind: 'adhkar', name: nm, title: 'وقت ' + nm, body: 'لا تنسَ وردك من ' + nm, channelId: ch.id, sound: ch.sound, schedule: { at, allowWhileIdle: true } });
+      list.push({ id: nid(d, slot), kind: 'adhkar', name: nm, title: 'وقت ' + nm, body: 'لا تنسَ وردك من ' + nm, channelId: ADHKAR_CHANNEL, sound: ALERT_SOUND, schedule: { at, allowWhileIdle: true } });
     }
   }
   return list.sort((a, b) => a.schedule.at - b.schedule.at);
