@@ -2,13 +2,14 @@
 // في التطبيق الأصلي (https://localhost) الـSW بيتحوّل لمفتاح إيقاف: بيمسح كل الكاشات،
 // بيلغي تسجيل نفسه، وبيريفرش الصفحة — لأن النسخة القديمة من app.js المحفوظة في الكاش هي
 // اللي كانت بتشتغل أول فتحة بعد التحديث، وده اللي كان بيخلي الإصلاحات متوصلش.
-const VERSION = 'v10';
-const C = 'noor-' + VERSION;
 const NATIVE_ORIGIN = 'https://localhost';
-const F = ['./', 'index.html', 'style.css', 'app.js', 'prayer.js', 'i18n.js', 'share.js', 'adhkar.js', 'quran.js', 'privacy.html', 'changelog.html',
+const isNative = () => self.location.origin === NATIVE_ORIGIN;
+const VERSION = 'v8';
+const C = 'noor-' + VERSION;
+const F = ['./', 'index.html', 'style.css', 'app.js', 'prayer.js', 'i18n.js', 'share.js', 'adhkar.js', 'quran.js', 'privacy.html', 'changelog.html', 'credits.html',
+  'LICENSE', 'NOTICE.md', 'CREDITS.md', 'fonts/OFL.txt', 'data/q/TANZIL-NOTICE.txt',
   'fonts/AmiriQuran.ttf', 'fonts/UthmanicHafs.ttf', 'data/surahs.json', 'manifest.json', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
-const isNative = () => self.location.origin === NATIVE_ORIGIN;
 
 self.addEventListener('install', e => {
   if (isNative()) { self.skipWaiting(); return; }

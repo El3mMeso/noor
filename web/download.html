@@ -38,18 +38,28 @@ a{color:#0b3d36}
 <h1>نور</h1>
 <p>مواقيت الصلاة، الأذكار، القرآن مع التفسير والتلاوة، المسبحة والقبلة. صدقة جارية على جميع موتى المسلمين.</p>
 
-<a class="btn" href="https://noor-download.m7mdhassan789.workers.dev/apk">تحميل التطبيق لأندرويد (APK)</a>
+<a class="btn" href="https://noor-download.noor-labs.workers.dev/apk">تحميل التطبيق لأندرويد (APK)</a>
 <a class="btn alt" href="https://el3mmeso.github.io/noor/">أو افتح الموقع مباشرة بدون تحميل</a>
 
 <section>
-<h2>بيانات الملف</h2>
-<table class="info" id="fileInfo">
+<h2>إيه الملف ده؟</h2>
+<p>الملف اللي فوق هو تطبيق <b>نور</b> لأندرويد، مبني من الكود المنشور في <a href="https://github.com/El3mMeso/noor">github.com/El3mMeso/noor</a>، ومن نفس الملفات اللي بتشغّل الموقع ده. موقّع بمفتاح توقيع المشروع، وبيتثبّت فوق أي نسخة قديمة من غير ما يمسح بياناتك.</p>
+<table class="info">
 <tr><th>الإصدار</th><td data-k="version">1.0.1</td></tr>
-<tr><th>تاريخ النشر</th><td data-k="publishedAt">2026-12-05</td></tr>
+<tr><th>رقم البناء (versionCode)</th><td data-k="versionCode">2</td></tr>
 <tr><th>الحجم</th><td data-k="sizeBytes">19,886,831 بايت (حوالي 19 ميجا)</td></tr>
 <tr><th>أقل إصدار أندرويد</th><td data-k="minAndroid">6.0 (API 23)</td></tr>
-<tr><th>بصمة الملف SHA-256</th><td><code data-k="sha256">393b700cbb1db829ee8346e1d72a410922334689dca71f38014b28622fc3e4e4</code></td></tr>
 <tr><th>بصمة شهادة التوقيع SHA-256</th><td><code data-k="signingCertSha256">77:0B:31:43:04:4F:03:43:16:D5:40:4C:11:70:7A:9A:3C:98:39:37:E8:B6:70:A4:3A:08:81:48:34:FF:C1:68</code></td></tr>
+<tr><th>الكود المصدري</th><td><a href="https://github.com/El3mMeso/noor">github.com/El3mMeso/noor</a></td></tr>
+</table>
+<p><small>الأرقام دي بتتقرا من ملف <code>version.json</code> اللي بيتحدث مع كل إصدار، فمش مكتوبة بإيدنا في الصفحة.</small></p>
+</section>
+
+<section>
+<h2>التحقق من الملف</h2>
+<table class="info" id="fileInfo">
+<tr><th>تاريخ النشر</th><td data-k="publishedAt">2026-12-05</td></tr>
+<tr><th>بصمة الملف SHA-256</th><td><code data-k="sha256">393b700cbb1db829ee8346e1d72a410922334689dca71f38014b28622fc3e4e4</code></td></tr>
 <tr><th>رابط مباشر مثبّت على الإصدار</th><td><code data-k="assetUrl">https://github.com/El3mMeso/noor/releases/download/v1.0.0/Noor-v1.0.0.apk</code></td></tr>
 <tr><th>آخر التغييرات</th><td><a href="changelog.html">قائمة التغييرات</a></td></tr>
 </table>
@@ -88,7 +98,7 @@ a{color:#0b3d36}
 </section>
 
 <p><small>حقوق النشر © 2026 el3mm_mesoo، مرخّص بموجب GPL-3.0-only. الكود: <a href="https://github.com/El3mMeso/noor">github.com/El3mMeso/noor</a><br>
-<a href="privacy.html">سياسة الخصوصية</a> · <a href="changelog.html">ما الجديد</a> · <a href="https://www.instagram.com/el3mm_mesoo/">Instagram @el3mm_mesoo</a><br>
+<a href="privacy.html">سياسة الخصوصية</a> · <a href="changelog.html">ما الجديد</a> · <a href="credits.html">الحقوق والمصادر</a> · <a href="https://www.instagram.com/el3mm_mesoo/">Instagram @el3mm_mesoo</a><br>
 النصوص الدينية لم تخضع بعد لمراجعة شرعية نهائية.<br>
 Copyright (c) 2026 el3mm_mesoo, GPL-3.0-only. Religious texts have not had a final scholarly review.</small></p>
 </main>
@@ -97,7 +107,7 @@ Copyright (c) 2026 el3mm_mesoo, GPL-3.0-only. Religious texts have not had a fin
 fetch('version.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(v => {
   if (!v) return;
   const nf = n => Number(n).toLocaleString('en-US');
-  const map = { version: v.version, publishedAt: v.publishedAt, minAndroid: v.minAndroid, sha256: v.sha256, signingCertSha256: v.signingCertSha256, assetUrl: v.assetUrl };
+  const map = { version: v.version, versionCode: v.versionCode, publishedAt: v.publishedAt, minAndroid: v.minAndroid, sha256: v.sha256, signingCertSha256: v.signingCertSha256, assetUrl: v.assetUrl };
   for (const [k, val] of Object.entries(map)) { const el = document.querySelector('[data-k="' + k + '"]'); if (el && val) el.textContent = val; }
   const size = document.querySelector('[data-k="sizeBytes"]');
   if (size && v.sizeBytes) size.textContent = nf(v.sizeBytes) + ' بايت (حوالي ' + Math.round(v.sizeBytes / 1048576) + ' ميجا)';
