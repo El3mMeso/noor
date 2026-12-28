@@ -12,7 +12,9 @@
 | Adhan 2 (also bundled at `res/raw/adhan2.mp3`) | Wikimedia Commons "File:Azan.ogg" (user Andrewler) | CC BY-SA 4.0, attribution required, share-alike applies to the audio |
 | Adhan 3 (also bundled at `res/raw/adhan3.mp3`) | Wikimedia Commons "File:The Adhan - Muslim Call to Prayer - Aaqib Azeez.mp3" | CC BY-SA 4.0 |
 | Adhan 4 (also bundled at `res/raw/adhan4.mp3`) | Wikimedia Commons "File:Islamic call to worship.oga" | CC BY-SA 4.0 |
-| Font Amiri Quran | https://github.com/google/fonts/tree/main/ofl/amiriquran | SIL OFL 1.1 |
+| Font Amiri Quran | https://github.com/google/fonts/tree/main/ofl/amiriquran · Copyright 2010-2022 The Amiri Quran Project Authors (https://github.com/aliftype/amiri) | SIL OFL 1.1. The licence text ships with the font at `web/fonts/OFL.txt` |
 | Adhkar wording check | https://github.com/rn0x/Adhkar-json (Hisn al-Muslim data) used only as a comparison reference | n/a |
 
 Adhan files were re-encoded to MP3 128 kbps from the Commons originals (49 to 134 kbps). File pages on commons.wikimedia.org hold the full author and licence details; the reciters are not named there.
+
+This file, `LICENSE` and `NOTICE.md` are also served with the site and copied into the app, so the terms travel with the download. The copies under `web/` are identical to the ones in the repository root; `tests/data.test.js` checks that.
