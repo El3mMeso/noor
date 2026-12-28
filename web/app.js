@@ -94,15 +94,41 @@ function offsetAt(tz, ms) {
     return (asUTC - Math.floor(ms / 1000) * 1000) / 36e5;
   } catch (_) { return -new Date(ms).getTimezoneOffset() / 60; }
 }
-function timesFor(date) {
-  const p = place(), day = cityDate(p.tz, date), tz = tzOffset(p.tz, day);
-  const t = Prayer.compute(day, p.lat, p.lon, tz, { method: S.method, hanafi: S.hanafi });
+// التاريخ الهجري (تقويم أم القرى) للحظة معينة في منطقة المدينة
+function hijriAt(tz, ms) {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US-u-ca-islamic-umalqura', { timeZone: tz || undefined, year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(new Date(ms));
+    const g = t => +parts.find(p => p.type === t).value;
+    return { y: g('year'), m: g('month'), d: g('day') };
+  } catch (_) { return null; }
+}
+// هل الليلة اللي بتبدأ عند مغرب اليوم ده ليلة رمضان؟
+// اليوم الهجري بيبدأ عند المغرب، والتقويم في المتصفح بيقلب التاريخ عند نص الليل،
+// فاليوم الهجري بتاع الليلة = تاريخ اليوم اللي بعده. بنقراه في ظهر اليوم اللي بعده بتوقيت المدينة.
+// يعني المغرب بتاع آخر يوم في شعبان بيدخل أول رمضان (العشاء ١٢٠)، والمغرب بتاع آخر يوم في رمضان
+// بيدخل أول شوال (العشاء يرجع ٩٠).
+function isRamadanNight(tz, day) {
+  const noon = toInstant(addDays(day, 1), 12, tz);
+  if (isNaN(noon)) return false;
+  const h = hijriAt(tz, noon.getTime());
+  return !!h && h.m === 9;
+}
+function computeTimes(p, day, tz, extra) {
+  const t = Prayer.compute(day, p.lat, p.lon, tz, Object.assign({ method: S.method, hanafi: S.hanafi }, extra || {}));
   // كل وقت بياخد فارق التوقيت بتاعه هو، مش فارق الظهر (ومنطقة الجهاز كمان لو مفيش مدينة)
   for (const k in t) {
     if (typeof t[k] !== 'number' || !isFinite(t[k])) continue;
     const off = offsetAt(p.tz, toInstant(day, t[k], p.tz).getTime());
     if (Math.abs(off - tz) > 1e-9) t[k] = ((t[k] + off - tz) % 24 + 24) % 24;
   }
+  return t;
+}
+function timesFor(date) {
+  const p = place(), day = cityDate(p.tz, date), tz = tzOffset(p.tz, day);
+  let t = computeTimes(p, day, tz);
+  // أم القرى: العشاء ٩٠ دقيقة بعد المغرب، و١٢٠ في ليالي رمضان (قاعدة التقويم نفسه)
+  const M = Prayer.METHODS[S.method];
+  if (M && M.ishaMin && isRamadanNight(p.tz, day)) t = computeTimes(p, day, tz, { ishaMin: 120 });
   return { p, tz, day, t };
 }
 // يحول وقتًا عشريًا (بتوقيت المدينة) في يوم المدينة إلى لحظة مطلقة (Date).

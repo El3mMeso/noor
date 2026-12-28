@@ -57,7 +57,9 @@
     };
     const sunrise = at(0.833, true, 6), sunset = at(0.833, false, 18);
     let fajr = at(M.fajr, true, 5);
-    let isha = M.ishaMin ? sunset + M.ishaMin / 60 : at(M.isha, false, 19);
+    // ishaMin جوه الطريقة = عدد الدقايق بعد المغرب. opts.ishaMin بيغيّرها لليلة معينة
+    // (أم القرى: ٩٠ دقيقة، و١٢٠ في رمضان) من غير ما تلمس باقي الطرق.
+    let isha = M.ishaMin ? sunset + (opts.ishaMin || M.ishaMin) / 60 : at(M.isha, false, 19);
 
     // قاعدة خطوط العرض العالية: لو الزاوية لم تتحقق (فجر/عشاء NaN) نقسّم الليل.
     // الافتراضي سُبع الليل (تُستعمل عند الحنابلة وبعض الهيئات)، والبديل نصف الليل.
