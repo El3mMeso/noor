@@ -43,6 +43,7 @@ const sw = read('sw.js');
 ok(/const VERSION = 'v\d+'/.test(sw), 'اسم الكاش فيه رقم إصدار');
 ok(/privacy\.html/.test(sw) && /changelog\.html/.test(sw), 'الصفحات الجديدة داخل الكاش المسبق');
 ok(/no-store/.test(sw) && /mode === 'navigate'/.test(sw), 'الشبكة أولًا للتنقل + تحديث في الخلفية');
+ok(/credits\.html/.test(sw), 'صفحة الحقوق والمصادر داخل الكاش المسبق');
 ok(!/'noor-v6'/.test(sw), 'اسم الكاش القديم اتغير');
 
 // --- الصفحات
@@ -60,7 +61,7 @@ ok(/signingCertSha256/.test(dl) && /sha256/.test(dl), 'البصمات معروض
 ok(/class="steps"/.test(dl) && /counter\(s\)/.test(dl), 'ترقيم خطوات التثبيت مش معتمد على RTL الافتراضي');
 
 // --- الترخيص موحّد
-const files = ['web/index.html', 'web/download.html', 'web/privacy.html', 'web/changelog.html', 'web/app.js', 'README.md', 'NOTICE.md', 'native/package.json'];
+const files = ['web/index.html', 'web/download.html', 'web/privacy.html', 'web/changelog.html', 'web/credits.html', 'web/app.js', 'README.md', 'NOTICE.md', 'native/package.json'];
 const bad = files.filter(f => { const s = fs.readFileSync(path.join(__dirname, '..', f), 'utf8'); return /GPL-3\.0(?![-\w])/.test(s); });
 ok(bad.length === 0, 'الترخيص موحّد GPL-3.0-only (ملفات مخالفة: ' + (bad.join(', ') || 'لا شيء') + ')');
 
