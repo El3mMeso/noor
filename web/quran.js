@@ -132,7 +132,7 @@ async function openSurah(n) {
   Q.loadErr = null; hideMsg('#qMsg');
   qs('#qList').hidden = true; qs('#qReader').hidden = false; qs('#qTitle').textContent = m.name;
   const bism = (n !== 1 && n !== 9) ? '<div class="bism">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>' : '';
-  qs('#qAyahs').innerHTML = bism + Q.ayahs.map((t, i) => `<div class="ay" id="ay${i}"><div class="at">${t} <span class="no">﴿${AR(i + 1)}﴾</span></div>
+  qs('#qAyahs').innerHTML = bism + Q.ayahs.map((t, i) => `<div class="ay" id="ay${i}"><div class="at">${escHtml(t)} <span class="no">﴿${AR(i + 1)}﴾</span></div>
     <div class="ctl"><button data-play="${i}">▶ استماع</button><button data-tf="${i}">تفسير</button><button data-share="${i}">${QT('share.ayah')}</button></div><div class="tf" hidden></div></div>`).join('');
   qs('#tafsirSrc').textContent = tafsirSource();
   hideMsg('#qAudioMsg');

@@ -16,6 +16,8 @@ const store = {
   get: (k, d) => { try { const v = localStorage.getItem('noor.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set: (k, v) => { try { localStorage.setItem('noor.' + k, JSON.stringify(v)); } catch {} },
 };
+// نصوص الأذكار بتتحط جوه HTML، فأي قوس زاوية في النص بيكسر العرض، فبنهرّبها الأول
+const escTxt = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ADHANS = [['', 'نغمة قصيرة (بدون أذان)'], ['audio/adhan1.mp3', 'المؤذن ١'], ['audio/adhan2.mp3', 'المؤذن ٢'], ['audio/adhan3.mp3', 'المؤذن ٣ (أذان قصير)'], ['audio/adhan4.mp3', 'المؤذن ٤']];
 const IQAMA_DEFAULT = { fajr: 20, dhuhr: 10, asr: 10, maghrib: 5, isha: 10 };
 const S = Object.assign({ adhan: 'audio/adhan3.mp3', city: 0, geo: null, method: 'egypt', methodAuto: true, hanafi: false, h12: true, notify: false, sound: false, adhkarRem: false, preAdhan: false, preAdhanLead: 10, iqama: false, theme: 'day', iqamaMin: null },
@@ -166,7 +168,7 @@ function renderAdhkar() {
   const p = progress();
   $('#adhkarList').innerHTML = ADHKAR[cat].items.map((it, i) => {
     const done = p[cat + i] || 0, left = Math.max(0, it.n - done);
-    return `<div class="dhikr ${left === 0 ? 'done' : ''}"><div class="tx">${it.t}</div><div class="src">${it.w ? "<b class=\"weak\">فيه خلاف في ثبوته</b> " : ""}${it.s}</div>
+    return `<div class="dhikr ${left === 0 ? 'done' : ''}"><div class="tx">${escTxt(it.t)}</div><div class="src">${it.w ? "<b class=\"weak\">فيه خلاف في ثبوته</b> " : ""}${escTxt(it.s)}</div>
       <div class="ctl"><span>التكرار: ${it.n}</span><button class="cnt" data-i="${i}">${left === 0 ? '✓ تم' : 'المتبقي ' + left}</button><button class="shr" data-shr="${i}">${T('share.dhikr')}</button></div></div>`;
   }).join('');
 }
