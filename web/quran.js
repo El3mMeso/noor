@@ -83,12 +83,27 @@ function showMsg(sel, text, retry) {
 }
 function hideMsg(sel) { const el = qs(sel); if (el) { el.hidden = true; el.textContent = ''; } }
 
+// فحص فهرس السور: ١١٤ سورة، كل واحدة برقمها وعدد آياتها. فهرس ناقص = مفيش قائمة، مش قائمة ناقصة.
+function metaOk(meta) {
+  return Array.isArray(meta) && meta.length === 114 &&
+    meta.every((s, i) => s && s.n === i + 1 && Number.isInteger(s.count) && s.count > 0);
+}
+// فحص ملف السورة: العدد لازم يطابق الفهرس، وكل آية نص مش فاضي.
+// لو الملف اتقطع أو اتزحلق بنوقف ونقول للمستخدم، مش نعرض نص غلط.
+function ayahsOk(list, n, meta) {
+  if (!Array.isArray(list) || !list.length) return false;
+  const want = meta && meta[n - 1] && meta[n - 1].count;
+  if (!Number.isInteger(want) || list.length !== want) return false;
+  return list.every(t => typeof t === 'string' && t.trim() !== '');
+}
 async function initQuran() {
   try {
     Q.meta = await qget('data/surahs.json');
+    if (!metaOk(Q.meta)) throw new Error('surahs.json: ' + (Array.isArray(Q.meta) ? Q.meta.length : typeof Q.meta) + ' entries');
   } catch (e) {
+    console.warn('surahs.json', e);
     Q.meta = [];
-    showMsg('#qMsg', 'مش قادر أحمّل قائمة السور. تأكد من الاتصال بالإنترنت مرة واحدة على الأقل.', () => initQuran());
+    showMsg('#qMsg', 'فهرس السور مش مظبوط (لازم ١١٤ سورة بأعداد الآيات). مش هنعرض قائمة ناقصة؛ جرّب تاني، ولو المشكلة فضلت فالتطبيق محتاج يتثبت من جديد.', () => initQuran());
     return;
   }
   Q.reciter = localStorage.getItem('noor.reciter') || RECITERS[0][0];
@@ -114,21 +129,41 @@ function renderSurahs(f) {
   else if (!Q.loadErr) hideMsg('#qMsg');
   renderResumeList(!!t);
 }
+// رقم التحميل الحالي: لو المستخدم فتح سورة تانية وإحنا لسه بنحمل، التحميل القديم بيتلغى
+let loadSeq = 0;
 async function openSurah(n) {
   const m = Q.meta[n - 1]; if (!m) return;
+  const seq = ++loadSeq;
   stopAudio(); Q.cur = n; Q.ayahs = []; Q.pos = -1; Q.posReady = false;
   showMsg('#qMsg', 'جارٍ تحميل السورة…');
+  let ayahs;
   try {
-    const ayahs = await qget(`data/q/${n}.json`);
-    if (!Array.isArray(ayahs) || !ayahs.length) throw new Error('empty surah file');
-    Q.ayahs = ayahs;
-    await loadTafsir();
+    ayahs = await qget(`data/q/${n}.json`);
   } catch (e) {
+    if (seq !== loadSeq) return;
     console.warn('openSurah', e);
     Q.loadErr = e;
     showMsg('#qMsg', `مش قادر أحمّل سورة ${m.name}. السورة بتتحمل أول مرة بس؛ لو النت واقف أو الملف مش موجود هتفضل مش متاحة. جرّب تاني.`, () => openSurah(n));
     return;
   }
+  if (seq !== loadSeq) return; // اتفتحت سورة تانية وإحنا لسه بنحمل
+  if (!ayahsOk(ayahs, n, Q.meta)) {
+    console.warn('openSurah data', n, Array.isArray(ayahs) ? ayahs.length : typeof ayahs, 'expected', m.count);
+    Q.loadErr = new Error('surah data mismatch');
+    showMsg('#qMsg', `ملف سورة ${m.name} مش مطابق للفهرس: المفروض ${AR(m.count)} آية، واللي في الملف ${AR(Array.isArray(ayahs) ? ayahs.length : 0)}. مش هنعرض نص ناقص أو متغيّر؛ جرّب تاني، ولو المشكلة فضلت نزّل التطبيق من جديد.`, () => openSurah(n));
+    return;
+  }
+  try {
+    await loadTafsir(n, seq);
+  } catch (e) {
+    if (seq !== loadSeq) return;
+    console.warn('openSurah tafsir', e);
+    Q.loadErr = e;
+    showMsg('#qMsg', `مش قادر أحمّل تفسير سورة ${m.name}. جرّب تاني أو اختار تفسير تاني من فوق.`, () => openSurah(n));
+    return;
+  }
+  if (seq !== loadSeq) return;
+  Q.ayahs = ayahs;
   Q.loadErr = null; hideMsg('#qMsg');
   qs('#qList').hidden = true; qs('#qReader').hidden = false; qs('#qTitle').textContent = m.name;
   const bism = (n !== 1 && n !== 9) ? '<div class="bism">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>' : '';
@@ -153,7 +188,15 @@ async function openSurah(n) {
   window.scrollTo(0, 0);
 }
 function tafsirSource() { const t = TAFSIRS.find(x => x[0] === Q.tafKey); return Q.tafKey ? 'التفسير المعروض: ' + t[1] + ' (النص من alquran.cloud وطابقنا الوسيط مع Quran.com)' : ''; }
-async function loadTafsir() { Q.tafsir = Q.tafKey ? await qget(`data/${Q.tafKey}/${Q.cur}.json`) : null; }
+// التفسير بيتحمّل لسورة محددة بنمررها، مش من Q.cur اللي بتتغير لو المستخدم فتح سورة تانية
+async function loadTafsir(surah, seq) {
+  const n = surah || Q.cur, key = Q.tafKey;
+  const data = key ? await qget(`data/${key}/${n}.json`) : null;
+  if (seq !== undefined && seq !== loadSeq) return null;
+  if (key !== Q.tafKey) return null;
+  Q.tafsir = data;
+  return data;
+}
 function showTafsir(i) {
   const box = qs(`#ay${i} .tf`);
   if (!Q.tafsir) { box.textContent = 'اختر تفسيرًا من القائمة أعلاه.'; }
@@ -219,7 +262,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', async e => {
   if (e.target.id === 'reciterSel') { Q.reciter = e.target.value; localStorage.setItem('noor.reciter', Q.reciter); }
-  if (e.target.id === 'tafsirSel') { Q.tafKey = e.target.value; localStorage.setItem('noor.tafsir', Q.tafKey); try { await loadTafsir(); } catch (err) { showMsg('#qMsg', 'تعذر تحميل التفسير المختار.', () => loadTafsir()); return; } qs('#tafsirSrc').textContent = tafsirSource(); document.querySelectorAll('.tf').forEach(b => { b.hidden = true; }); }
+  if (e.target.id === 'tafsirSel') { Q.tafKey = e.target.value; localStorage.setItem('noor.tafsir', Q.tafKey); const seq = loadSeq; try { await loadTafsir(Q.cur, seq); } catch (err) { showMsg('#qMsg', 'تعذر تحميل التفسير المختار.', () => loadTafsir(Q.cur)); return; } if (seq !== loadSeq) return; qs('#tafsirSrc').textContent = tafsirSource(); document.querySelectorAll('.tf').forEach(b => { b.hidden = true; }); }
 });
 document.addEventListener('input', e => { if (e.target.id === 'qSearch') renderSurahs(e.target.value); });
 initQuran();
