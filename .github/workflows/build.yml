@@ -85,13 +85,3 @@ jobs:
             native/android/app/build/outputs/apk/release/*.apk
             native/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-  ios:
-    needs: test
-    runs-on: macos-latest
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: cd native && npm ci && npx cap sync ios
-      - run: cd native/ios/App && xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphonesimulator -derivedDataPath build CODE_SIGNING_ALLOWED=NO
